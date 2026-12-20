@@ -10,7 +10,14 @@ const Conteudo = (() => {
 
   let ultimaAssinatura = (ler(K_CACHE) || {}).assinatura;
   const cache = ler(K_CACHE);
-  const lista = (cache && cache.concursos && cache.concursos.length) ? cache.concursos : window.PACOTE.concursos;
+  /* Junta a planilha (cache) com o pacote: concurso que ainda não está na planilha continua aparecendo. */
+  const doPacote = window.PACOTE.concursos;
+  const daPlanilha = (cache && cache.concursos) || [];
+  const extras = p => (p ? { saudacao: p.saudacao, sobre: p.sobre } : {});
+  const lista = [
+    ...daPlanilha.map(c => ({ ...extras(doPacote.find(p => p.id === c.id)), ...c })),
+    ...doPacote.filter(p => !daPlanilha.some(c => c.id === p.id))
+  ];
   const idAtual = (() => { try { return localStorage.getItem(K_ATUAL); } catch (e) { return null; } })();
   window.CURSO = lista.find(c => c.id === idAtual) || lista[0];
 
@@ -66,7 +73,8 @@ const Conteudo = (() => {
     if (ultimaAssinatura === nova) return false;
     ultimaAssinatura = nova;
     gravar(K_CACHE, { assinatura: nova, concursos, em: new Date().toISOString() });
-    return assinatura(window.CURSO) !== assinatura(concursos.find(c => c.id === window.CURSO.id) || {});
+    const novo = concursos.find(c => c.id === window.CURSO.id);
+    return !!novo && assinatura({ ...window.CURSO, saudacao: undefined, sobre: undefined }) !== assinatura(novo);
   };
 
   const trocar = id => { gravar(K_ATUAL, id); location.reload(); };

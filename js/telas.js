@@ -37,7 +37,7 @@ const Telas = (() => {
     const contagem = dias == null
       ? `<div class="small">Edital ainda não saiu</div><button class="btn gh" style="margin-top:8px;color:#fff;background:rgba(255,255,255,.15)" onclick="Nav.raizAba('perfil')">📅 Definir data da prova</button>`
       : `<div class="count">${Math.max(0, dias)}</div><div class="small">dias para a prova</div>`;
-    return `${topo(`${saudacao()}, Doutor! 🦷`, false)}
+    return `${topo(`${saudacao()}, ${CURSO.saudacao || 'Doutor! 🦷'}`, false)}
     <div class="stack">
       <div class="card hero">${DENTE}
         <div class="row" style="align-items:flex-start">
