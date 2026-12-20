@@ -1,6 +1,6 @@
 /* Guarda o app no aparelho para abrir sem internet.
    Ao publicar uma nova versão, mudar VERSAO para o app se atualizar. */
-const VERSAO = 'estudo-v1';
+const VERSAO = 'estudo-v2';
 const ARQUIVOS = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/config.js', 'dados/pacote.js', 'js/conteudo.js', 'js/visuais.js', 'js/estado.js', 'js/base.js',
