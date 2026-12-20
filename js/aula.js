@@ -21,7 +21,8 @@ const Aula = (() => {
       <div class="board">${temas.map(tile).join('')}</div>
       <div class="grid g2" style="margin-top:16px">
         <button class="modo" style="--c:#ef4444" onclick="Quiz.chefao('${id}')"><b>👹 Chefão da matéria</b><span>Só questões difíceis. Gabarite para vencer.</span></button>
-        <button class="modo" style="--c:#8b5cf6" onclick="Memoria.iniciar()"><b>🧠 Memória misturada</b><span>Ache os pares de vários temas.</span></button></div>`;
+        <button class="modo" style="--c:#8b5cf6" onclick="Memoria.iniciar()"><b>🧠 Memória misturada</b><span>Ache os pares de vários temas.</span></button>
+        ${id === 'port' ? Oficina.botoes() : ''}</div>`;
   };
 
   /* ---------- cartões da aula ---------- */
@@ -39,25 +40,23 @@ const Aula = (() => {
       ...lista.filter(c => c.linhas.length),
       ...(resto.length ? [{ h: 'Mais pontos para gravar', linhas: resto }] : []),
       ...(t.visual ? [{ h: 'Esquema resumo', html: Visual.render(t.visual) }] : []),
+      ...(Oficina.temJogo(t.id) ? [{ h: 'Mini-jogo: treine a regra', html: Oficina.botoes(t.id) }] : []),
       { h: 'Macetes e pegadinhas', html: dicas(t) }
     ];
   };
 
-  const cartao = (c, i) => `<article class="acard${c.dg ? '' : ' solo'}"><div class="atx"><div class="anum">${i + 1}</div><h3>${esc(c.h)}</h3>
-    ${c.linhas ? `<ul>${c.linhas.map(l => `<li>${fmt(l)}</li>`).join('')}</ul>` : ''}${c.html || ''}</div>${c.dg ? Desenho.html(c.dg) : ''}</article>`;
-
   /* ---------- tela do tema ---------- */
-  const ABAS = [['aula', '🎨 Aula'], ['mapa', '🧠 Mapa mental'], ['fase', '🎮 Fase'], ['flash', '⚡ Flashcards'], ['questoes', '✍️ Questões']];
+  const ABAS = [['aula', '🎨 Aula'], ['mapa', '🧠 Mapa mental'], ['palacio', '🏰 Palácio'], ['fase', '🎮 Fase'], ['flash', '⚡ Flashcards'], ['questoes', '✍️ Questões']];
 
   const corpo = {
     aula: t => {
-      const cs = cartoes(t);
-      return `<div class="cards" id="cards">${cs.map(cartao).join('')}</div>
-        <div class="cnav"><button class="btn gh" id="pv">←</button><div class="dots" id="dots">${cs.map((_, k) => `<i class="${k ? '' : 'on'}"></i>`).join('')}</div><button class="btn gh" id="nxc">→</button></div>
+      return `<div class="aula" id="cards">${Licao.montar(t, cartoes(t))}</div>
         <button class="btn ac full grande" onclick="Jogos.fase('${t.id}')">🎮 Jogar a fase deste tema</button>
-        <button class="btn gh full" style="margin-top:10px" onclick="Nav.ir('tema',{id:'${t.id}',aba:'mapa'},false)">🧠 Ver o mapa mental do tema</button>`;
+        <button class="btn gh full" style="margin-top:10px" onclick="Nav.ir('tema',{id:'${t.id}',aba:'mapa'},false)">🧠 Ver o mapa mental do tema</button>
+        <button class="btn gh full" style="margin-top:10px" onclick="Nav.ir('tema',{id:'${t.id}',aba:'palacio'},false)">🏰 Guardar no palácio da memória</button>`;
     },
     mapa: t => Mapa.tela(t),
+    palacio: t => Palacio.tela(t),
     fase: t => {
       const st = S().temas[t.id] || {};
       return `<div class="card"><div class="row"><div class="sp"><h3>Sua melhor fase</h3><p class="small mut">3 estrelas = 85% ou mais.</p></div>${estrelas(st.est || 0, 'grande')}</div></div>
@@ -89,19 +88,8 @@ const Aula = (() => {
       ${(corpo[aba] || corpo.aula)(t)}</div>`;
   };
 
-  /* Liga o deslizar dos cartões depois que a tela aparece. */
-  const depois = () => {
-    Mapa.ligar();
-    const box = document.getElementById('cards');
-    if (!box) return;
-    const dots = [...document.querySelectorAll('#dots i')];
-    let cur = 0;
-    const largura = () => box.clientWidth + 16;
-    const ir = k => { cur = Math.max(0, Math.min(dots.length - 1, k)); box.scrollTo({ left: largura() * cur, behavior: 'smooth' }); };
-    box.onscroll = () => { const k = Math.round(box.scrollLeft / largura()); cur = k; dots.forEach((d, i) => d.classList.toggle('on', i === k)); };
-    document.getElementById('pv').onclick = () => ir(cur - 1);
-    document.getElementById('nxc').onclick = () => ir(cur + 1);
-  };
+  /* Liga testes, mapa e palácio depois que a tela aparece. */
+  const depois = () => { Licao.ligar(); Mapa.ligar(); Palacio.ligar(); };
 
   return { tela, disciplina, depois, estrelas };
 })();
