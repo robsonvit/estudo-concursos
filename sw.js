@@ -1,6 +1,6 @@
 /* Guarda o app no aparelho para abrir sem internet.
    Ao publicar uma nova versão, mudar VERSAO para o app se atualizar. */
-const VERSAO = 'estudo-v4';
+const VERSAO = 'estudo-v5';
 const ARQUIVOS = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/config.js', 'dados/pacote.js', 'js/conteudo.js', 'js/visuais.js', 'js/estado.js', 'js/base.js',
@@ -28,7 +28,7 @@ self.addEventListener('fetch', e => {
   const doApp = url.origin === location.origin;
   if (e.request.method !== 'GET' || !(doApp || FONTES.includes(url.hostname))) return;
   e.respondWith(
-    fetch(e.request)
+    fetch(e.request, { cache: 'no-cache' })
       .then(r => {
         if (r.ok || r.type === 'opaque') {
           const copia = r.clone();

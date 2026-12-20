@@ -19,6 +19,8 @@ const App = (() => {
 
   const registrarOffline = () => {
     if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
+    const havia = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (havia) location.reload(); });
     navigator.serviceWorker.register('sw.js').catch(e => console.error('Modo offline indisponível:', e));
   };
 

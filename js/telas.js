@@ -31,6 +31,8 @@ const Telas = (() => {
   };
 
   /* ---------- HOJE ---------- */
+  const seletorConcurso = () => Conteudo.lista.length < 2 ? '' : `<div class="card"><div class="small mut" style="margin-bottom:8px">🎯 Escolha o que estudar</div><div class="grid g2">${Conteudo.lista.map(c => `<button class="btn full ${c.id === CURSO.id ? 'ac' : 'branco'}" style="padding:10px 8px;font-size:13px;line-height:1.25" onclick="${c.id === CURSO.id ? '' : `Conteudo.trocar('${esc(c.id)}')`}">${c.id === CURSO.id ? '✓ ' : ''}${esc(c.cargo)}<br><span style="font-weight:400;opacity:.8">${esc(String(c.orgao || '').replace(/^Prefeitura de /, '').replace(/ \(.*\)/, ''))}</span></button>`).join('')}</div></div>`;
+
   const hoje = () => {
     const nv = Estado.nivel(), d = Estado.dia(), dias = diasAteProva(), t = temaDoDia(), p = pendentes();
     const meta = Math.min(100, Math.round((d.xp / Estado.META_DIA) * 100));
@@ -39,6 +41,7 @@ const Telas = (() => {
       : `<div class="count">${Math.max(0, dias)}</div><div class="small">dias para a prova</div>`;
     return `${topo(`${saudacao()}, ${CURSO.saudacao || 'Doutor! 🦷'}`, false)}
     <div class="stack">
+      ${seletorConcurso()}
       <div class="card hero">${DENTE}
         <div class="row" style="align-items:flex-start">
           <div class="sp">${contagem}<div class="small" style="margin-top:10px">${esc(CURSO.cargo)} · ${esc(CURSO.orgao)}</div><div class="small">Banca: <b>${esc(CURSO.banca)}</b></div></div>
