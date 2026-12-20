@@ -47,15 +47,17 @@ const Aula = (() => {
     ${c.linhas ? `<ul>${c.linhas.map(l => `<li>${fmt(l)}</li>`).join('')}</ul>` : ''}${c.html || ''}</div>${c.dg ? Desenho.html(c.dg) : ''}</article>`;
 
   /* ---------- tela do tema ---------- */
-  const ABAS = [['aula', '🎨 Aula'], ['fase', '🎮 Fase'], ['flash', '⚡ Flashcards'], ['questoes', '✍️ Questões']];
+  const ABAS = [['aula', '🎨 Aula'], ['mapa', '🧠 Mapa mental'], ['fase', '🎮 Fase'], ['flash', '⚡ Flashcards'], ['questoes', '✍️ Questões']];
 
   const corpo = {
     aula: t => {
       const cs = cartoes(t);
       return `<div class="cards" id="cards">${cs.map(cartao).join('')}</div>
         <div class="cnav"><button class="btn gh" id="pv">←</button><div class="dots" id="dots">${cs.map((_, k) => `<i class="${k ? '' : 'on'}"></i>`).join('')}</div><button class="btn gh" id="nxc">→</button></div>
-        <button class="btn ac full grande" onclick="Jogos.fase('${t.id}')">🎮 Jogar a fase deste tema</button>`;
+        <button class="btn ac full grande" onclick="Jogos.fase('${t.id}')">🎮 Jogar a fase deste tema</button>
+        <button class="btn gh full" style="margin-top:10px" onclick="Nav.ir('tema',{id:'${t.id}',aba:'mapa'},false)">🧠 Ver o mapa mental do tema</button>`;
     },
+    mapa: t => Mapa.tela(t),
     fase: t => {
       const st = S().temas[t.id] || {};
       return `<div class="card"><div class="row"><div class="sp"><h3>Sua melhor fase</h3><p class="small mut">3 estrelas = 85% ou mais.</p></div>${estrelas(st.est || 0, 'grande')}</div></div>
@@ -89,6 +91,7 @@ const Aula = (() => {
 
   /* Liga o deslizar dos cartões depois que a tela aparece. */
   const depois = () => {
+    Mapa.ligar();
     const box = document.getElementById('cards');
     if (!box) return;
     const dots = [...document.querySelectorAll('#dots i')];
