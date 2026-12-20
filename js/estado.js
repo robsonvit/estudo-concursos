@@ -31,11 +31,14 @@ const Estado = (() => {
   };
   const somaDias = (iso, n) => hoje(new Date(new Date(iso + 'T12:00').getTime() + n * 864e5));
 
-  const novo = () => ({ xp: 0, inicio: hoje(), dias: {}, temas: {}, qs: {}, fc: {}, conq: [], sims: [], revisoes: 0, combo: 0, melhorCombo: 0, dataProva: CURSO.dataProva, tema: 'dark', som: true });
+  const novo = () => ({ xp: 0, inicio: hoje(), dias: {}, temas: {}, qs: {}, fc: {}, conq: [], sims: [], revisoes: 0, combo: 0, melhorCombo: 0, dataProva: CURSO.dataProva, tema: 'light', som: true, visual2: true });
 
   let S = (() => {
-    try { return { ...novo(), ...JSON.parse(localStorage.getItem(CHAVE) || '{}') }; }
-    catch (e) { console.error('Progresso corrompido, começando do zero.', e); return novo(); }
+    try {
+      const salvo = { ...novo(), ...JSON.parse(localStorage.getItem(CHAVE) || '{}') };
+      // Visual novo (colorido): passa para o tema claro uma única vez.
+      return salvo.visual2 ? salvo : { ...salvo, tema: 'light', visual2: true };
+    } catch (e) { console.error('Progresso corrompido, começando do zero.', e); return novo(); }
   })();
 
   let ouvinte = null;
@@ -50,7 +53,7 @@ const Estado = (() => {
   const maisNovo = (a, b) => (!a ? b : !b ? a : ((b.t || 0) > (a.t || 0) ? b : a));
   const juntarMapa = (a = {}, b = {}, fn) => Object.keys({ ...a, ...b }).reduce((o, k) => ({ ...o, [k]: fn(a[k], b[k]) }), {});
   const juntarDia = (a, b) => (!a ? b : !b ? a : { xp: Math.max(a.xp, b.xp), q: Math.max(a.q, b.q), ok: Math.max(a.ok, b.ok) });
-  const juntarTema = (a, b) => (!a ? b : !b ? a : { visto: !!(a.visto || b.visto), conc: !!(a.conc || b.conc), melhor: Math.max(a.melhor || 0, b.melhor || 0) });
+  const juntarTema = (a, b) => (!a ? b : !b ? a : { visto: !!(a.visto || b.visto), conc: !!(a.conc || b.conc), melhor: Math.max(a.melhor || 0, b.melhor || 0), est: Math.max(a.est || 0, b.est || 0) });
   const mesclar = r => {
     if (!r || typeof r !== 'object') return;
     const sims = [...S.sims, ...(r.sims || [])];
@@ -67,13 +70,14 @@ const Estado = (() => {
       sims: unicos,
       revisoes: Math.max(S.revisoes, r.revisoes || 0),
       melhorCombo: Math.max(S.melhorCombo, r.melhorCombo || 0),
+      recRel: Math.max(S.recRel || 0, r.recRel || 0),
       dataProva: (r.dataProvaT || 0) > (S.dataProvaT || 0) ? r.dataProva : S.dataProva,
       dataProvaT: Math.max(S.dataProvaT || 0, r.dataProvaT || 0)
     };
     salvar(false);
   };
   /* O que vai para a planilha (preferências do aparelho ficam fora). */
-  const paraNuvem = () => { const { tema, som, combo, ...resto } = S; return resto; };
+  const paraNuvem = () => { const { tema, som, combo, visual2, ...resto } = S; return resto; };
   const set = patch => { S = { ...S, ...patch }; salvar(); return S; };
   const get = () => S;
 
@@ -154,6 +158,12 @@ const Estado = (() => {
     if (n >= totalTemas) conquistar('todos');
   };
 
+  const salvarEstrelas = (tid, n) => {
+    const t = S.temas[tid] || {};
+    if ((t.est || 0) >= n) return;
+    set({ temas: { ...S.temas, [tid]: { ...t, est: n } } });
+  };
+
   const marcarVisto = tid => set({ temas: { ...S.temas, [tid]: { ...(S.temas[tid] || {}), visto: true } } });
 
   const registrarSimulado = (pct, porDisc) => {
@@ -174,5 +184,5 @@ const Estado = (() => {
   };
   const zerar = () => { S = novo(); salvar(); };
 
-  return { aoSalvar, mesclar, paraNuvem, get, set, hoje, somaDias, nivel, dia, sequencia, ganharXP, responder, flash, concluirTema, marcarVisto, registrarSimulado, vencidos, exportar, importar, zerar, pegarNovasConq, conquistar, CONQUISTAS, META_DIA };
+  return { aoSalvar, mesclar, paraNuvem, get, set, hoje, somaDias, nivel, dia, sequencia, ganharXP, responder, flash, concluirTema, salvarEstrelas, marcarVisto, registrarSimulado, vencidos, exportar, importar, zerar, pegarNovasConq, conquistar, CONQUISTAS, META_DIA };
 })();

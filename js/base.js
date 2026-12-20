@@ -142,7 +142,8 @@ const Nav = (() => {
   };
 
   const ir = (tela, params = {}, empilhar = true) => {
-    const transitoria = atual && (atual.tela === 'quiz' || atual.tela === 'flash');
+    const transitoria = atual && ['quiz', 'flash', 'jogo'].includes(atual.tela);
+    if (tela !== 'jogo') Jogos.parar();
     if (empilhar && atual && !transitoria) pilha.push(atual);
     atual = { tela, params };
     if ('speechSynthesis' in window) speechSynthesis.cancel();

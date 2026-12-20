@@ -8,7 +8,9 @@ const Sync = (() => {
   let timer = null;
   let ocupado = false;
 
-  const ligado = () => !!(window.CONFIG && CONFIG.api);
+  // Testes no computador (localhost) não mexem no progresso real da planilha.
+  const TESTE_LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
+  const ligado = () => !!(window.CONFIG && CONFIG.api) && !TESTE_LOCAL;
   const ultima = () => { try { return localStorage.getItem(K_ULTIMA); } catch (e) { return null; } };
   const marcar = (novo) => {
     estado = novo;
