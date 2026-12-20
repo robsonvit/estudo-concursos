@@ -1,0 +1,178 @@
+/* Progresso salvo no aparelho: XP, níveis, conquistas, revisão espaçada. */
+const Estado = (() => {
+  const CHAVE = 'estudo-' + CURSO.id;
+  const INTERVALOS = [1, 3, 7, 15, 30]; // dias da revisão espaçada (caixas de Leitner)
+  const XP_NIVEL = { 1: 10, 2: 20, 3: 30 };
+  const META_DIA = 150;
+  const NIVEIS = [0, 100, 250, 500, 900, 1400, 2000, 2800, 3800, 5000, 6500, 8500, 11000];
+  const TITULOS = ['Calouro', 'Estagiário', 'Plantonista', 'Residente', 'Clínico', 'Especialista', 'Mestre', 'Doutor', 'Professor', 'Terror da Banca', 'Lenda', 'Gabaritador', 'Aprovado!'];
+
+  const CONQUISTAS = [
+    ['primeira', '🌱', 'Primeiro passo', 'Responder a 1ª questão'],
+    ['combo5', '🔥', 'Em chamas', '5 acertos seguidos'],
+    ['combo10', '☄️', 'Imparável', '10 acertos seguidos'],
+    ['tema1', '📗', 'Primeiro tema', 'Concluir 1 tema'],
+    ['tema10', '📚', 'Biblioteca', 'Concluir 10 temas'],
+    ['todos', '🏆', 'Edital zerado', 'Concluir todos os temas'],
+    ['dias3', '📅', '3 dias seguidos', 'Estudar 3 dias seguidos'],
+    ['dias7', '🗓️', 'Semana de ferro', '7 dias seguidos'],
+    ['dias30', '💎', 'Disciplina de aço', '30 dias seguidos'],
+    ['chefao', '👹', 'Derrotou o chefão', '100% num chefão'],
+    ['simulado', '⏱️', 'Primeiro simulado', 'Terminar um simulado'],
+    ['sim70', '🎯', 'Nota de aprovado', '70% ou mais no simulado'],
+    ['rev50', '🔁', 'Revisor', '50 revisões feitas'],
+    ['q100', '💯', 'Cem questões', 'Responder 100 questões'],
+    ['meta', '⭐', 'Meta batida', 'Bater a meta de XP do dia']
+  ];
+
+  const hoje = (d = new Date()) => {
+    const z = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
+    return z.toISOString().slice(0, 10);
+  };
+  const somaDias = (iso, n) => hoje(new Date(new Date(iso + 'T12:00').getTime() + n * 864e5));
+
+  const novo = () => ({ xp: 0, inicio: hoje(), dias: {}, temas: {}, qs: {}, fc: {}, conq: [], sims: [], revisoes: 0, combo: 0, melhorCombo: 0, dataProva: CURSO.dataProva, tema: 'dark', som: true });
+
+  let S = (() => {
+    try { return { ...novo(), ...JSON.parse(localStorage.getItem(CHAVE) || '{}') }; }
+    catch (e) { console.error('Progresso corrompido, começando do zero.', e); return novo(); }
+  })();
+
+  let ouvinte = null;
+  const aoSalvar = fn => { ouvinte = fn; };
+  const salvar = (avisar = true) => {
+    try { localStorage.setItem(CHAVE, JSON.stringify(S)); }
+    catch (e) { console.error('Não foi possível salvar o progresso.', e); }
+    if (avisar && ouvinte) ouvinte();
+  };
+
+  /* Junta o progresso de outro aparelho com o deste, sem perder nada. */
+  const maisNovo = (a, b) => (!a ? b : !b ? a : ((b.t || 0) > (a.t || 0) ? b : a));
+  const juntarMapa = (a = {}, b = {}, fn) => Object.keys({ ...a, ...b }).reduce((o, k) => ({ ...o, [k]: fn(a[k], b[k]) }), {});
+  const juntarDia = (a, b) => (!a ? b : !b ? a : { xp: Math.max(a.xp, b.xp), q: Math.max(a.q, b.q), ok: Math.max(a.ok, b.ok) });
+  const juntarTema = (a, b) => (!a ? b : !b ? a : { visto: !!(a.visto || b.visto), conc: !!(a.conc || b.conc), melhor: Math.max(a.melhor || 0, b.melhor || 0) });
+  const mesclar = r => {
+    if (!r || typeof r !== 'object') return;
+    const sims = [...S.sims, ...(r.sims || [])];
+    const unicos = sims.filter((s, i) => sims.findIndex(x => x.data === s.data && x.pct === s.pct) === i).sort((a, b) => a.data.localeCompare(b.data));
+    S = {
+      ...S,
+      xp: Math.max(S.xp, r.xp || 0),
+      inicio: [S.inicio, r.inicio].filter(Boolean).sort()[0],
+      dias: juntarMapa(S.dias, r.dias, juntarDia),
+      temas: juntarMapa(S.temas, r.temas, juntarTema),
+      qs: juntarMapa(S.qs, r.qs, maisNovo),
+      fc: juntarMapa(S.fc, r.fc, maisNovo),
+      conq: [...new Set([...S.conq, ...(r.conq || [])])],
+      sims: unicos,
+      revisoes: Math.max(S.revisoes, r.revisoes || 0),
+      melhorCombo: Math.max(S.melhorCombo, r.melhorCombo || 0),
+      dataProva: (r.dataProvaT || 0) > (S.dataProvaT || 0) ? r.dataProva : S.dataProva,
+      dataProvaT: Math.max(S.dataProvaT || 0, r.dataProvaT || 0)
+    };
+    salvar(false);
+  };
+  /* O que vai para a planilha (preferências do aparelho ficam fora). */
+  const paraNuvem = () => { const { tema, som, combo, ...resto } = S; return resto; };
+  const set = patch => { S = { ...S, ...patch }; salvar(); return S; };
+  const get = () => S;
+
+  const nivel = () => {
+    const i = NIVEIS.filter(x => S.xp >= x).length - 1;
+    const prox = NIVEIS[i + 1] ?? NIVEIS[i];
+    const pct = prox === NIVEIS[i] ? 100 : Math.round(((S.xp - NIVEIS[i]) / (prox - NIVEIS[i])) * 100);
+    return { n: i + 1, titulo: TITULOS[i], pct, falta: Math.max(0, prox - S.xp) };
+  };
+
+  const dia = (d = hoje()) => S.dias[d] || { xp: 0, q: 0, ok: 0 };
+
+  const sequencia = () => {
+    let n = 0;
+    let d = dia().q > 0 ? hoje() : somaDias(hoje(), -1);
+    while (S.dias[d] && S.dias[d].q > 0) { n++; d = somaDias(d, -1); }
+    return n;
+  };
+
+  const novasConq = [];
+  const conquistar = id => {
+    if (S.conq.includes(id)) return;
+    set({ conq: [...S.conq, id] });
+    novasConq.push(CONQUISTAS.find(c => c[0] === id));
+  };
+  const pegarNovasConq = () => novasConq.splice(0);
+
+  const ganharXP = n => {
+    const d = dia();
+    const antes = d.xp;
+    set({ xp: S.xp + n, dias: { ...S.dias, [hoje()]: { ...d, xp: d.xp + n } } });
+    if (antes < META_DIA && antes + n >= META_DIA) conquistar('meta');
+  };
+
+  const agendar = (reg, acertou) => {
+    const caixa = acertou ? Math.min((reg.caixa ?? -1) + 1, INTERVALOS.length - 1) : 0;
+    return { ...reg, caixa, prox: somaDias(hoje(), INTERVALOS[caixa]), t: Date.now() };
+  };
+
+  const responder = (qid, nivelQ, acertou, revisao = false) => {
+    const reg = S.qs[qid] || { ok: 0, err: 0 };
+    const novoReg = agendar({ ...reg, ok: reg.ok + (acertou ? 1 : 0), err: reg.err + (acertou ? 0 : 1) }, acertou);
+    const d = dia();
+    const combo = acertou ? S.combo + 1 : 0;
+    set({
+      qs: { ...S.qs, [qid]: novoReg },
+      dias: { ...S.dias, [hoje()]: { ...d, q: d.q + 1, ok: d.ok + (acertou ? 1 : 0) } },
+      combo, melhorCombo: Math.max(S.melhorCombo, combo),
+      revisoes: S.revisoes + (revisao ? 1 : 0)
+    });
+    if (acertou) ganharXP(XP_NIVEL[nivelQ] || 10);
+    conquistar('primeira');
+    if (combo >= 5) conquistar('combo5');
+    if (combo >= 10) conquistar('combo10');
+    if (S.revisoes >= 50) conquistar('rev50');
+    if (Object.values(S.dias).reduce((a, x) => a + x.q, 0) >= 100) conquistar('q100');
+    const seq = sequencia();
+    if (seq >= 3) conquistar('dias3');
+    if (seq >= 7) conquistar('dias7');
+    if (seq >= 30) conquistar('dias30');
+    return combo;
+  };
+
+  const flash = (fid, lembrou) => {
+    set({ fc: { ...S.fc, [fid]: agendar(S.fc[fid] || {}, lembrou) }, revisoes: S.revisoes + 1 });
+    if (lembrou) ganharXP(5);
+    if (S.revisoes >= 50) conquistar('rev50');
+  };
+
+  const concluirTema = (tid, pct, totalTemas) => {
+    const t = S.temas[tid] || {};
+    const jaConcluido = t.conc;
+    set({ temas: { ...S.temas, [tid]: { ...t, conc: true, melhor: Math.max(t.melhor || 0, pct) } } });
+    if (!jaConcluido) ganharXP(50);
+    const n = Object.values(S.temas).filter(x => x.conc).length;
+    if (n >= 1) conquistar('tema1');
+    if (n >= 10) conquistar('tema10');
+    if (n >= totalTemas) conquistar('todos');
+  };
+
+  const marcarVisto = tid => set({ temas: { ...S.temas, [tid]: { ...(S.temas[tid] || {}), visto: true } } });
+
+  const registrarSimulado = (pct, porDisc) => {
+    set({ sims: [...S.sims, { data: hoje(), pct, porDisc }] });
+    ganharXP(100 + pct);
+    conquistar('simulado');
+    if (pct >= 70) conquistar('sim70');
+  };
+
+  const vencidos = mapa => Object.entries(mapa).filter(([, r]) => r.prox && r.prox <= hoje()).map(([id]) => id);
+
+  const exportar = () => btoa(unescape(encodeURIComponent(JSON.stringify(S))));
+  const importar = codigo => {
+    const dados = JSON.parse(decodeURIComponent(escape(atob(codigo.trim()))));
+    if (typeof dados !== 'object' || dados === null || typeof dados.xp !== 'number') throw new Error('Código inválido');
+    S = { ...novo(), ...dados };
+    salvar();
+  };
+  const zerar = () => { S = novo(); salvar(); };
+
+  return { aoSalvar, mesclar, paraNuvem, get, set, hoje, somaDias, nivel, dia, sequencia, ganharXP, responder, flash, concluirTema, marcarVisto, registrarSimulado, vencidos, exportar, importar, zerar, pegarNovasConq, conquistar, CONQUISTAS, META_DIA };
+})();
