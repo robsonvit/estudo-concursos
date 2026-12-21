@@ -58,7 +58,7 @@ const Telas = (() => {
         : '<div class="card"><h2>🏆 Você concluiu todos os temas!</h2><p class="mut">Agora foque em revisão e simulados.</p></div>'}
       <h3 class="secao">🎮 Jogos rápidos (para quando bater o sono)</h3>
       <div class="grid g3">
-        <button class="modo" style="--c:#f97316" onclick="Relampago.iniciar()"><b>⚡ Relâmpago</b><span>60 s de verdadeiro ou falso. Recorde: ${S().recRel || 0}</span></button>
+        <button class="modo" style="--c:#f97316" onclick="Relampago.iniciar()"><b>⚡ Relâmpago</b><span>60 s de desafios sorteados (V/F, lacuna, par, questão). Recorde: ${S().recRel || 0}</span></button>
         <button class="modo" style="--c:#8b5cf6" onclick="Memoria.iniciar()"><b>🧠 Memória</b><span>Vire as cartas e ache os pares de vários temas.</span></button>
         <button class="modo" style="--c:#0ea5e9" onclick="Nav.raizAba('materias')"><b>🗺️ Mapa de temas</b><span>Todos os temas coloridos, com suas estrelas.</span></button>
       </div>
@@ -68,6 +68,7 @@ const Telas = (() => {
         <button class="item" onclick="Extras.pomodoro()"><div class="ic">🍅</div><div class="sp"><h3>Pomodoro anti-sono</h3><div class="small mut">25 min de foco + mini-desafio</div></div></button>
         <button class="item" onclick="Nav.ir('erros')"><div class="ic">📕</div><div class="sp"><h3>Caderno de erros</h3><div class="small mut">Tudo que você errou, num lugar só</div></div></button>
       </div>
+      ${Sono.cartao()}
       <div class="card"><h3>⏱️ Sua rotina de hoje (${CURSO.rotina.reduce((a, r) => a + r.min, 0)} min)</h3>
         <div class="rotina" style="margin-top:12px">${CURSO.rotina.map(r => `<div class="rot"><span>${r.ic}</span>${r.t}<div class="mut">${r.min} min</div></div>`).join('')}</div>
         <p class="small mut" style="margin-top:10px">Sábado: simulado. Domingo: caderno de erros.</p></div>

@@ -1,13 +1,23 @@
-/* Modos rápidos: Relâmpago (60 s de V/F de todos os temas) e Memória (achar os pares). */
+/* Modos rápidos: Relâmpago (60 s de desafios sorteados de todos os temas) e Memória (achar os pares). */
 const Relampago = (() => {
   const { fmt } = Visual;
   const SEGUNDOS = 60, XP_ACERTO = 3;
 
-  const todas = () => CAT.temas.flatMap(t => (Jogos.dados(t.id)?.vf || []).map(v => ({ v, t })));
+  /* Pool sorteado de todos os temas: V/F, lacunas, "qual é o par?" e questões fáceis. */
+  const doTema = t => {
+    const j = Jogos.dados(t.id) || {};
+    const pares = j.pares || [];
+    const vf = (j.vf || []).map(([f, v, e]) => ({ t, rot: '✅ ou ❌?', f, ops: ['✅ Verdadeiro', '❌ Falso'], r: v ? 0 : 1, e, vf: true }));
+    const lac = (j.lac || []).map(([f, r, er]) => ({ t, rot: '🧩 Complete', f: f.replace('___', '______'), ops: UI.embaralhar([r, ...er]), certa: r, e: `Era **${r}**.` }));
+    const assoc = pares.length >= 3 ? pares.map(([a, b]) => ({ t, rot: '🔗 Qual é o par?', f: `**${a}** →`, ops: UI.embaralhar([b, ...UI.embaralhar(pares.filter(x => x[1] !== b).map(x => x[1])).slice(0, 2)]), certa: b, e: `**${a}** → ${b}.` })) : [];
+    const mc = UI.embaralhar(CAT.qsDoTema(t.id).filter(q => q.n === 1)).slice(0, 2).map(q => ({ t, rot: '🎯 Questão rápida', f: q.enun, ops: UI.embaralhar(q.alts), certa: q.alts[q.c], e: q.exp }));
+    return [...vf, ...lac, ...assoc, ...mc].map(x => (x.vf ? x : { ...x, r: x.ops.indexOf(x.certa) }));
+  };
+  const todas = () => CAT.temas.flatMap(doTema);
 
   const iniciar = () => {
     const pool = UI.embaralhar(todas());
-    if (!pool.length) { UI.toast('Ainda não há frases de V/F.'); return; }
+    if (!pool.length) { UI.toast('Ainda não há desafios.'); return; }
     Jogos.iniciar({ tipo: 'relampago', titulo: '⚡ Relâmpago', cor: '#f97316', pool, acertos: 0, total: 0, resta: SEGUNDOS });
   };
 
@@ -16,20 +26,19 @@ const Relampago = (() => {
     const it = G.pool.pop();
     const pal = document.getElementById('palco');
     pal.style.setProperty('--c', Jogos.cor(it.t));
-    pal.innerHTML = `<div class="kind">${it.t.ic} ${it.t.t} · acertos: ${G.acertos} · recorde: ${Estado.get().recRel || 0}</div>
-      <h3 class="q">${fmt(it.v[0])}</h3><div class="vf"><button class="v">✅ Verdadeiro</button><button class="f">❌ Falso</button></div>
+    pal.innerHTML = `<div class="kind">${it.rot} · ${it.t.ic} ${it.t.t} · acertos: ${G.acertos} · recorde: ${Estado.get().recRel || 0}</div>
+      <h3 class="q">${fmt(it.f)}</h3><div class="${it.vf ? 'vf' : 'opts'}">${it.ops.map((o, i) => `<button class="${it.vf ? (i ? 'f' : 'v') : 'opt'}" data-i="${i}">${fmt(o)}</button>`).join('')}</div>
       ${G.ultimo ? `<p class="ultimo">${G.ultimo}</p>` : ''}`;
-    const responder = r => {
-      const ok = r === it.v[1];
+    const responder = i => {
+      const ok = i === it.r;
       G.total += 1;
       if (ok) { G.acertos += 1; Estado.ganharXP(XP_ACERTO); }
       UI.som(ok ? 'ok' : 'no');
       pal.classList.remove('flash-ok', 'flash-no'); void pal.offsetWidth; pal.classList.add(ok ? 'flash-ok' : 'flash-no');
-      G.ultimo = ok ? '' : `❌ Anterior: era <b>${it.v[1] ? 'VERDADEIRO' : 'FALSO'}</b>. ${fmt(it.v[2])}`;
+      G.ultimo = ok ? '' : `❌ Anterior: ${fmt(it.e || '')}`;
       pergunta(G);
     };
-    pal.querySelector('.v').onclick = () => responder(true);
-    pal.querySelector('.f').onclick = () => responder(false);
+    pal.querySelectorAll('[data-i]').forEach(b => { b.onclick = () => responder(Number(b.dataset.i)); });
   };
 
   const fim = G => {

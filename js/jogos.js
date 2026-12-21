@@ -3,7 +3,7 @@ const Jogos = (() => {
   const { fmt, esc } = Visual;
   const TEMPO_MC = 90, TEMPO_VF = 20, TEMPO_REL = 60;
   const CORES_PAR = ['#22c55e', '#3b82f6', '#f59e0b', '#ec4899', '#8b5cf6', '#14b8a6'];
-  const NOMES = { mc: 'Múltipla escolha', vf: 'Verdadeiro ou falso', ordem: 'Monte a sequência', pares: 'Ligue as colunas', lac: 'Complete a lacuna' };
+  const NOMES = { mc: 'Múltipla escolha', vf: 'Verdadeiro ou falso', ordem: 'Monte a sequência', pares: 'Ligue as colunas', lac: 'Complete a lacuna', assoc: 'Qual é o par?', lembra: 'Lembra? (flashcard)' };
 
   const dados = id => ((window.JOGOS || {})[CURSO.id] || {})[id] || null;
   const cor = t => dados(t.id)?.cor || t.disc.cor;
@@ -29,6 +29,37 @@ const Jogos = (() => {
     const ordem = j.ordem ? [{ k: 'ordem', o: j.ordem }] : [];
     const pares = j.pares ? [{ k: 'pares', p: embaralhar(j.pares).slice(0, 5) }] : [];
     return [mc[0], vf[0], ordem[0], mc[1], lac[0], vf[1], pares[0], mc[2], vf[2], lac[1], mc[3], vf[3]].filter(Boolean);
+  };
+
+  /* Treino misturado: TODAS as questões do tema + desafios de outros tipos, em ordem sorteada,
+     sem dois do mesmo tipo seguidos quando possível. */
+  const intercalar = lista => {
+    const resto = [...lista], out = [];
+    while (resto.length) {
+      const i = resto.findIndex(x => !out.length || x.k !== out[out.length - 1].k);
+      out.push(...resto.splice(i < 0 ? 0 : i, 1));
+    }
+    return out;
+  };
+
+  const passosDoMix = t => {
+    const j = dados(t.id) || {};
+    const pares = j.pares || [];
+    const mc = embaralhar(CAT.qsDoTema(t.id)).map(q => ({ k: 'mc', q }));
+    const vf = embaralhar(j.vf || []).slice(0, 4).map(v => ({ k: 'vf', v }));
+    const lac = embaralhar(j.lac || []).slice(0, 2).map(l => ({ k: 'lac', l }));
+    const assoc = pares.length >= 3 ? embaralhar(pares).slice(0, 2).map(p => ({ k: 'assoc', p, todos: pares })) : [];
+    const lembra = embaralhar(t.flash || []).slice(0, 2).map(f => ({ k: 'lembra', f }));
+    const extras = [...(j.ordem ? [{ k: 'ordem', o: j.ordem }] : []), ...(pares.length ? [{ k: 'pares', p: embaralhar(pares).slice(0, 5) }] : [])];
+    return intercalar(embaralhar([...mc, ...vf, ...lac, ...assoc, ...lembra, ...extras]));
+  };
+
+  const mix = id => {
+    const t = CAT.tema(id);
+    const passos = passosDoMix(t);
+    if (!passos.length) { UI.toast('Este tema ainda não tem desafios.'); return; }
+    G = { tipo: 'fase', titulo: `🎲 ${t.t}`, cor: cor(t), tema: t, passos, i: 0, pts: 0, max: 0, combo: 0, xp: 0 };
+    Nav.ir('jogo');
   };
 
   const fase = id => {
@@ -64,7 +95,7 @@ const Jogos = (() => {
     if (!ok && navigator.vibrate) navigator.vibrate(120);
     const cb = document.getElementById('cb');
     if (cb) cb.textContent = G.combo > 1 ? `🔥 x${G.combo}` : '';
-    if (ok && G.combo >= 3) UI.flutuar(`🔥 COMBO x${G.combo}`, null, null, 'combo');
+    if (ok && G.combo >= 3) { UI.flutuar(`🔥 COMBO x${G.combo}`, null, null, 'combo'); UI.som('combo'); }
   };
   const ganhar = n => { G.xp += n; Estado.ganharXP(n); UI.flutuar(`+${n} XP`, innerWidth / 2 - 30, innerHeight / 3); };
 
@@ -201,7 +232,43 @@ const Jogos = (() => {
     });
   };
 
-  const TIPOS = { mc, vf, ordem, pares, lac: lacuna };
+  /* "Qual é o par?": um item da esquerda e 4 opções da direita. */
+  const assoc = st => {
+    const [a, b] = st.p;
+    const ops = embaralhar([b, ...embaralhar(st.todos.filter(x => x[1] !== b).map(x => x[1])).slice(0, 3)]);
+    palco().innerHTML = `${cabeca(st)}<div class="tbar"><i></i></div><h3 class="q">🔗 <b>${fmt(a)}</b> combina com…</h3>
+      <div class="opts">${ops.map((o, i) => `<button class="opt" data-i="${i}"><b>${'ABCD'[i]}</b> ${fmt(o)}</button>`).join('')}</div><div class="fb"></div>`;
+    const bs = [...palco().querySelectorAll('.opt')];
+    const responder = i => {
+      congelarTempo();
+      bs.forEach((x, j) => { x.disabled = true; if (ops[j] === b) x.classList.add('ok'); else if (j === i) x.classList.add('no'); });
+      const ok = i >= 0 && ops[i] === b;
+      pontuar(ok, ok ? 1 : 0, 1);
+      if (ok) ganhar(5);
+      retorno(ok, `${i < 0 ? '⏰ Tempo esgotado. ' : ''}<b>${fmt(a)}</b> → ${fmt(b)}.`);
+    };
+    bs.forEach((x, i) => { x.onclick = () => responder(i); });
+    barraTempo(TEMPO_VF + 10, () => responder(-1));
+  };
+
+  /* "Lembra?": pergunta do flashcard; a pessoa tenta lembrar, vira a carta e diz se acertou. */
+  const lembra = st => {
+    const [frente, verso] = st.f;
+    palco().innerHTML = `${cabeca(st)}<div class="cartao-lembra" id="cl"><div class="cl-frente">🧠 ${fmt(frente)}<small>Pense na resposta e toque para virar</small></div>
+      <div class="cl-verso">${fmt(verso)}</div></div><div class="vf" id="clr" style="visibility:hidden"><button class="v">✅ Eu lembrava</button><button class="f">🤔 Não lembrava</button></div><div class="fb"></div>`;
+    const cl = document.getElementById('cl'), r = document.getElementById('clr');
+    cl.onclick = () => { if (cl.classList.contains('vira')) return; cl.classList.add('vira'); UI.som('virar'); r.style.visibility = 'visible'; };
+    const responder = ok => {
+      r.querySelectorAll('button').forEach(b => { b.disabled = true; });
+      pontuar(ok, ok ? 1 : 0, 1);
+      if (ok) ganhar(4);
+      retorno(ok, ok ? 'Boa memória! Esse já está gravado.' : 'Tudo bem: ler a resposta agora já ajuda a fixar.', ok ? '✅ Lembrou!' : '📌 Agora você sabe');
+    };
+    r.querySelector('.v').onclick = () => responder(true);
+    r.querySelector('.f').onclick = () => responder(false);
+  };
+
+  const TIPOS = { mc, vf, ordem, pares, lac: lacuna, assoc, lembra };
 
   const mostrar = () => {
     const pg = document.getElementById('pg');
@@ -225,7 +292,8 @@ const Jogos = (() => {
     const prox = CAT.ordem[CAT.ordem.findIndex(x => x.id === G.tema.id) + 1];
     palco().innerHTML = `<div class="resfase"><div class="estrelas">${[1, 2, 3].map(k => `<span class="${est >= k ? 'on' : ''}" style="animation-delay:${k * 0.25}s">★</span>`).join('')}</div>
       <h2>${pct}% de acerto</h2><p>${msg}</p><p><b>+${G.xp} XP</b> nesta rodada</p>
-      <div class="grid g2" style="margin-top:16px"><button class="btn ac" onclick="Jogos.fase('${G.tema.id}')">🔁 Jogar de novo</button>
+      ${Sono.cartao()}
+      <div class="grid g2" style="margin-top:16px"><button class="btn ac" onclick="Jogos.${G.titulo.startsWith('🎲') ? 'mix' : 'fase'}('${G.tema.id}')">🔁 Jogar de novo</button>
       <button class="btn gh" onclick="Jogos.sair()">📖 Voltar à aula</button>
       ${prox ? `<button class="btn" style="grid-column:1/-1" onclick="Nav.ir('tema',{id:'${prox.id}'})">Próximo tema: ${prox.ic} ${esc(prox.t)} →</button>` : ''}</div></div>`;
     UI.conquistasNovas();
@@ -234,5 +302,5 @@ const Jogos = (() => {
   /* ---------- modos rápidos (Relâmpago e Memória ficam em jogos-modos.js) ---------- */
   const iniciar = estado => { parar(); G = estado; Nav.ir('jogo'); };
 
-  return { dados, cor, fase, html, montar, sair, parar, iniciar, CORES_PAR, get estado() { return G; }, set relogio(v) { relogio = v; } };
+  return { dados, cor, fase, mix, html, montar, sair, parar, iniciar, CORES_PAR, get estado() { return G; }, set relogio(v) { relogio = v; } };
 })();

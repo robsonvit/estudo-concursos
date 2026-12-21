@@ -12,7 +12,7 @@ const Extras = (() => {
     Nav.ir('flash');
   };
   const desenhar = () => { UI.raiz().innerHTML = htmlFlash(); };
-  const virar = () => { F.virado = !F.virado; document.querySelector('.flip')?.classList.toggle('vira', F.virado); document.getElementById('fbtn').style.visibility = F.virado ? 'visible' : 'hidden'; };
+  const virar = () => { UI.som('virar'); F.virado = !F.virado; document.querySelector('.flip')?.classList.toggle('vira', F.virado); document.getElementById('fbtn').style.visibility = F.virado ? 'visible' : 'hidden'; };
   const marcar = lembrou => {
     Estado.flash(F.lista[F.i].id, lembrou);
     UI.som(lembrou ? 'ok' : 'no');

@@ -468,3 +468,60 @@ textarea{min-height:90px}
 .palops{display:flex;flex-direction:column;gap:8px;margin-top:10px}
 .palops button{padding:11px;border-radius:12px;background:var(--pan2);border:2px solid var(--line);font-weight:700}
 .palops button.cert{background:var(--okb);border-color:var(--ok)}.palops button.err{background:var(--nob);border-color:var(--no)}
+
+/* ===== Aula completa (2.4) ===== */
+.aulatopo{position:sticky;top:0;z-index:5;background:var(--pan);border-radius:18px;padding:12px 14px;box-shadow:var(--sh);display:flex;flex-direction:column;gap:8px;border-left:6px solid var(--c)}
+.aulatopo div:first-child{display:flex;flex-direction:column}
+.aulatopo span{font-size:13px;color:var(--mut)}
+.lerbar{height:8px;border-radius:9px;background:var(--pan2);overflow:hidden}
+.lerbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--c),#ffc83d);border-radius:9px;transition:width .2s}
+.acard.longa .acab{display:flex;align-items:center;gap:10px}
+.acard.longa .acab h3{flex:1;margin:0}
+.ouvir{flex:none;width:38px;height:38px;border-radius:50%;background:var(--pan2);font-size:18px}
+.ltexto{font-size:17px;line-height:1.7}
+.ltexto p{margin:0 0 12px}
+.ltexto b{color:var(--c)}
+.ltexto mark{background:#ffe680;color:#16132b;border-radius:4px;padding:0 3px}
+.llista{margin:0 0 12px;padding-left:4px!important;list-style:none}
+.llista li{position:relative;padding:8px 10px 8px 34px;margin:6px 0!important;background:var(--pan2);border-radius:12px}
+.llista li::before{content:'➜';position:absolute;left:11px;top:8px;color:var(--c);font-weight:800}
+.exemplo,.cai{border-radius:16px;padding:12px 14px;line-height:1.6}
+.exemplo{background:color-mix(in srgb,#3b82f6 12%,transparent);border-left:5px solid #3b82f6}
+.cai{background:color-mix(in srgb,#f97316 14%,transparent);border-left:5px solid #f97316}
+.exemplo>b,.cai>b{display:block;font-size:12.5px;text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px;color:var(--mut)}
+.resumao{background:var(--pan);border-radius:22px;box-shadow:var(--sh);padding:6px 14px;border:2px dashed var(--c)}
+.resumao summary{cursor:pointer;font-weight:800;font-size:18px;padding:10px 0;color:var(--c)}
+.resumao summary span{font-size:13px;color:var(--mut);font-weight:600;margin-left:6px}
+.resumao[open]{padding-bottom:14px}
+.resumao .acard{box-shadow:none;border:1px solid var(--line);margin-top:12px}
+.tqops.col{flex-direction:column}
+.tqops.col button{flex:none;text-align:left}
+.tq.tesc{border-color:#3b82f6}.tq.tesc>b{color:#3b82f6}
+.tq.tlem{border-color:#8b5cf6}.tq.tlem>b{color:#8b5cf6}
+.tqverso{display:none;background:color-mix(in srgb,#8b5cf6 12%,transparent);border-radius:12px;padding:10px;margin-bottom:8px;animation:up .3s}
+.tqauto{display:none!important}
+.tq.aberto .tqverso{display:block}
+.tq.aberto .tqauto{display:flex!important}
+.tq.aberto .ver{display:none}
+.tq.tlem.feito .tqauto button{opacity:.6}
+/* cartão "Lembra?" nos jogos */
+.cartao-lembra{perspective:1000px;min-height:190px;cursor:pointer;display:grid;margin:8px 0 14px}
+.cartao-lembra>div{grid-area:1/1;border-radius:20px;padding:20px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;font-size:19px;font-weight:700;backface-visibility:hidden;transition:transform .6s}
+.cl-frente{background:linear-gradient(135deg,var(--c),#7c5cff);color:#fff}
+.cl-frente small{display:block;font-size:12.5px;font-weight:600;opacity:.85;margin-top:10px}
+.cl-verso{background:var(--pan);border:3px solid var(--c);transform:rotateY(180deg)}
+.cartao-lembra.vira .cl-frente{transform:rotateY(180deg)}
+.cartao-lembra.vira .cl-verso{transform:rotateY(360deg)}
+/* anti-sono */
+.card.sono{background:linear-gradient(135deg,color-mix(in srgb,#8b5cf6 16%,var(--pan)),color-mix(in srgb,#0ea5e9 14%,var(--pan)));border:2px solid color-mix(in srgb,#8b5cf6 40%,transparent);margin-top:14px}
+.sono-tit{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.sono-tit b{font-size:17px}
+.sono .mini{padding:6px 10px;border-radius:999px;background:var(--pan);font-size:13px;font-weight:700}
+.sono p{margin:4px 0 10px}
+.sono-ic{font-size:40px;animation:sacode 2.4s ease-in-out infinite;display:inline-block}
+.sono-ic.grande{font-size:64px}
+#sonob.entra{animation:up .35s}
+.desafio-sono{text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center}
+.anel{width:120px;height:120px;border-radius:50%;display:grid;place-items:center;font-size:42px;font-weight:900;color:var(--ac);border:8px solid var(--ac);animation:pulsa 1s ease-in-out infinite}
+@keyframes sacode{0%,100%{transform:rotate(0)}20%{transform:rotate(-12deg) scale(1.08)}40%{transform:rotate(10deg)}60%{transform:rotate(-6deg)}80%{transform:rotate(4deg)}}
+@keyframes pulsa{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}

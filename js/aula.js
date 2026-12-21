@@ -50,7 +50,12 @@ const Aula = (() => {
 
   const corpo = {
     aula: t => {
-      return `<div class="aula" id="cards">${Licao.montar(t, cartoes(t))}</div>
+      const secs = Licao.completa(t.id);
+      const miolo = secs
+        ? `${Licao.montarCompleta(t, secs)}
+          <details class="resumao"><summary>📌 Resumão do tema <span>para revisar rápido</span></summary>${Licao.montar(t, cartoes(t), { comTestes: false })}</details>`
+        : Licao.montar(t, cartoes(t));
+      return `<div class="aula" id="cards">${miolo}</div>${Sono.cartao()}
         <button class="btn ac full grande" onclick="Jogos.fase('${t.id}')">🎮 Jogar a fase deste tema</button>
         <button class="btn gh full" style="margin-top:10px" onclick="Nav.ir('tema',{id:'${t.id}',aba:'mapa'},false)">🧠 Ver o mapa mental do tema</button>
         <button class="btn gh full" style="margin-top:10px" onclick="Nav.ir('tema',{id:'${t.id}',aba:'palacio'},false)">🏰 Guardar no palácio da memória</button>`;
@@ -63,7 +68,7 @@ const Aula = (() => {
         <div class="grid g2" style="margin-top:14px">
           <button class="modo" style="--c:var(--c)" onclick="Jogos.fase('${t.id}')"><b>🎮 Fase completa</b><span>12 desafios: múltipla escolha, V/F, ordenar, ligar colunas e lacunas.</span></button>
           <button class="modo" style="--c:#8b5cf6" onclick="Memoria.iniciar('${t.id}')"><b>🧠 Memória do tema</b><span>Vire as cartas e ache os pares.</span></button>
-          <button class="modo" style="--c:#f97316" onclick="Relampago.iniciar()"><b>⚡ Relâmpago</b><span>60 segundos de V/F de todas as matérias.</span></button>
+          <button class="modo" style="--c:#f97316" onclick="Relampago.iniciar()"><b>⚡ Relâmpago</b><span>60 segundos de desafios variados de todas as matérias.</span></button>
           <button class="modo" style="--c:#0ea5e9" onclick="Telas.ouvir('${t.id}')"><b>🔊 Ouvir o resumo</b><span>Para revisar de olhos fechados.</span></button></div>`;
     },
     flash: t => `<p class="mut" style="margin-bottom:12px">Toque no cartão para virar. Seja honesto: o jogo traz de volta o que você esqueceu.</p>
@@ -73,6 +78,7 @@ const Aula = (() => {
       return `<p class="mut" style="margin-bottom:12px">Faça "Todas" com 60% ou mais para concluir o tema (+50 XP).</p>
         <div class="grid g3">${[1, 2, 3].map(n => `<button class="btn gh" onclick="Quiz.doTema('${t.id}',${n})"><span class="lvlb l${n}">${NOMES_NIVEL[n]}</span> ${qs.filter(q => q.n === n).length} questões</button>`).join('')}</div>
         <button class="btn ac full" style="margin-top:12px" onclick="Quiz.doTema('${t.id}',0)">🎯 Todas (${qs.length}): concluir tema</button>
+        <button class="btn full" style="margin-top:10px;background:linear-gradient(135deg,#8b5cf6,#ec4899)" onclick="Jogos.mix('${t.id}')">🎲 Treino misturado: questões + V/F + lacunas + pares + ordem, tudo sorteado</button>
         ${S().temas[t.id]?.conc ? `<p class="done" style="margin-top:12px">✅ Tema concluído · melhor nota ${S().temas[t.id].melhor}%</p>` : ''}`;
     }
   };

@@ -88,23 +88,44 @@ const UI = (() => {
   };
 
   let ctx = null;
+  /* Efeitos sonoros sintetizados (não precisam de arquivo). Cada som = lista de notas [freq, início, duração, onda, volume]. */
+  const SONS = {
+    ok: [[660, 0, 0.12, 'triangle', 0.09], [880, 0.08, 0.16, 'triangle', 0.09], [1320, 0.16, 0.12, 'sine', 0.05]],
+    no: [[220, 0, 0.16, 'sawtooth', 0.06], [160, 0.1, 0.22, 'sawtooth', 0.06]],
+    fim: [[523, 0, 0.18, 'triangle', 0.08], [659, 0.1, 0.18, 'triangle', 0.08], [784, 0.2, 0.18, 'triangle', 0.08], [1046, 0.3, 0.35, 'triangle', 0.09]],
+    clique: [[1200, 0, 0.03, 'sine', 0.025]],
+    aba: [[700, 0, 0.05, 'sine', 0.04], [1000, 0.04, 0.06, 'sine', 0.035]],
+    virar: [[400, 0, 0.07, 'triangle', 0.05], [800, 0.05, 0.09, 'triangle', 0.05]],
+    combo: [[784, 0, 0.08, 'square', 0.035], [988, 0.06, 0.08, 'square', 0.035], [1175, 0.12, 0.08, 'square', 0.035], [1568, 0.18, 0.18, 'square', 0.04]],
+    conquista: [[523, 0, 0.12, 'triangle', 0.08], [784, 0.1, 0.12, 'triangle', 0.08], [1046, 0.2, 0.12, 'triangle', 0.08], [1568, 0.32, 0.4, 'sine', 0.07], [2093, 0.42, 0.35, 'sine', 0.04]],
+    alerta: [[880, 0, 0.12, 'sine', 0.08], [660, 0.16, 0.12, 'sine', 0.08], [880, 0.32, 0.12, 'sine', 0.08], [660, 0.48, 0.2, 'sine', 0.08]],
+    tic: [[1500, 0, 0.02, 'square', 0.02]],
+    pop: [[300, 0, 0.06, 'sine', 0.07], [600, 0.02, 0.08, 'sine', 0.05]]
+  };
   const som = tipo => {
     if (!Estado.get().som) return;
     try {
       ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
-      const notas = { ok: [660, 880], no: [220, 160], fim: [523, 659, 784, 1046] }[tipo] || [440];
-      notas.forEach((f, i) => {
+      if (ctx.state === 'suspended') ctx.resume();
+      (SONS[tipo] || [[440, 0, 0.1, 'sine', 0.05]]).forEach(([f, ini, dur, onda, vol]) => {
         const o = ctx.createOscillator(), g = ctx.createGain();
-        o.type = tipo === 'no' ? 'sawtooth' : 'triangle';
-        o.frequency.value = f;
-        const t0 = ctx.currentTime + i * 0.09;
-        g.gain.setValueAtTime(0.08, t0);
-        g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.18);
+        o.type = onda;
+        const t0 = ctx.currentTime + ini;
+        o.frequency.setValueAtTime(f, t0);
+        g.gain.setValueAtTime(vol, t0);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
         o.connect(g).connect(ctx.destination);
-        o.start(t0); o.stop(t0 + 0.2);
+        o.start(t0); o.stop(t0 + dur + 0.02);
       });
     } catch (e) { console.warn('Som indisponível', e); }
   };
+
+  /* Clique suave em botões comuns; abas têm som próprio. Os botões de resposta já tocam acerto/erro. */
+  document.addEventListener('click', e => {
+    const b = e.target.closest('button, .item, .tile');
+    if (!b || b.matches('.alt, .opt') || b.closest('.opts, .vf, .tqops, .pool, .pares, .mem, .flip')) return;
+    som(b.closest('.tabs, .nav') ? 'aba' : 'clique');
+  }, true);
 
   const limparMarcas = s => s.replace(/\*\*|==/g, '');
   const falar = textos => {
@@ -123,6 +144,7 @@ const UI = (() => {
   const conquistasNovas = () => {
     Estado.pegarNovasConq().forEach((c, i) => setTimeout(() => {
       toast(`${c[1]} Conquista: ${c[2]}!`);
+      som('conquista');
       confete(40);
     }, i * 900));
   };
