@@ -12,17 +12,18 @@ const CAT = (() => {
   const porId = lista => Object.fromEntries(lista.map(x => [x.id, x]));
   const mapaT = porId(temas), mapaQ = porId(questoes), mapaF = porId(flashes);
 
-  // Ordem de estudo: intercala matérias pelo peso, temas mais cobrados primeiro.
+  // Ordem de estudo: intercala matérias na proporção do peso (matéria de peso 14 aparece
+  // mais vezes que a de peso 5), temas mais cobrados primeiro dentro de cada matéria.
   const ordem = (() => {
-    const filas = CURSO.disciplinas.map(d => ({ d, fila: [...d.temas].sort((a, b) => b.prio - a.prio) }));
+    const filas = CURSO.disciplinas.map(d => ({ d, feitos: 0, fila: [...d.temas].sort((a, b) => b.prio - a.prio) }));
     const out = [];
-    let resta = true;
-    while (resta) {
-      resta = false;
-      filas.forEach(f => {
-        const vezes = Math.max(1, Math.round(f.d.peso / 25));
-        for (let i = 0; i < vezes && f.fila.length; i++) { out.push(mapaT[f.fila.shift().id]); resta = true; }
-      });
+    const vez = f => (f.d.peso || 1) / (f.feitos + 1);
+    for (let n = 0; n < temas.length; n++) {
+      const abertas = filas.filter(f => f.fila.length);
+      if (!abertas.length) break;
+      const f = abertas.reduce((a, b) => (vez(b) > vez(a) ? b : a));
+      out.push(mapaT[f.fila.shift().id]);
+      f.feitos += 1;
     }
     return out;
   })();

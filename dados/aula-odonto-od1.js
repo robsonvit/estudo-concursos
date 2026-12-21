@@ -163,7 +163,7 @@
       [2, 'Após inserir uma restauração de CIV convencional, deve-se aplicar vaselina ou verniz para:', ['aumentar o brilho', 'evitar sinérese e embebição na fase inicial de presa', 'liberar mais flúor', 'acelerar a polimerização por luz'], 1, 'O CIV é sensível à perda e ao ganho de água nas primeiras horas.'],
       [3, 'Sobre a contração de polimerização das resinas compostas, é INCORRETO afirmar:', ['pode gerar fendas marginais', 'é minimizada pela técnica incremental', 'é maior em cavidades com fator C baixo', 'pode causar sensibilidade pós-operatória'], 2, 'O estresse é MAIOR em cavidades com fator C ALTO.'],
       [3, 'Na técnica de condicionamento ácido total, a dentina deve permanecer levemente úmida porque:', ['a água acelera a presa do adesivo', 'evita o colapso das fibras colágenas expostas', 'neutraliza o ácido residual', 'impede a formação da camada híbrida'], 1, 'Fibras colágenas colapsadas impedem a infiltração do adesivo.'],
-      [3, 'A resíduos de amálgama aplica-se a classificação de resíduos do grupo:', ['A', 'B', 'D', 'E'], 1, 'Mercúrio/amálgama = resíduo químico = grupo B.']
+      [3, 'Aos resíduos de amálgama aplica-se a classificação de resíduos do grupo:', ['A', 'B', 'D', 'E'], 1, 'Mercúrio/amálgama = resíduo químico = grupo B.']
     ]
   },
 
