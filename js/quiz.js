@@ -164,7 +164,7 @@ const Quiz = (() => {
     questoes: UI.embaralhar(CAT.qsDaDisc(discId).filter(q => q.n === 3)),
     aoFim: pct => { if (pct === 100) Estado.conquistar('chefao'); }
   });
-  const revisao = () => iniciar({ titulo: '🔁 Revisão', questoes: UI.embaralhar(Estado.vencidos(Estado.get().qs).map(CAT.q).filter(Boolean)), revisao: true });
+  const revisao = () => iniciar({ titulo: '🔁 Revisão', questoes: UI.embaralhar(Telas.qsVencidas()), revisao: true });
   const simulado = () => {
     const cfg = CURSO.simulado;
     const qs = CURSO.disciplinas.flatMap(d => UI.embaralhar(CAT.qsDaDisc(d.id)).slice(0, cfg.questoes[d.id] || 0));

@@ -8,16 +8,23 @@ const Aula = (() => {
   /* ---------- mapa de temas (tabuleiro) ---------- */
   const tile = (t, i) => {
     const st = S().temas[t.id] || {};
-    const selo = st.conc ? `<span class="selo ok">✅ ${st.melhor || 0}%</span>` : st.visto ? '<span class="selo">👀 visto</span>' : '<span class="selo novo">novo</span>';
+    const fora = !st.conc && Comum.feitoFora(t);
+    const selo = st.conc ? `<span class="selo ok">✅ ${st.melhor || 0}%</span>` : fora ? '<span class="selo ok">🔗 feito no outro concurso</span>' : st.visto ? '<span class="selo">👀 visto</span>' : '<span class="selo novo">novo</span>';
     return `<button class="tile" style="--c:${Jogos.cor(t)};animation-delay:${i * 0.04}s" onclick="Nav.ir('tema',{id:'${t.id}'})">
       <span class="n">${t.ic}</span><span class="bd"><span class="tt">${esc(t.t)}</span>${estrelas(st.est || 0)}<span class="small mut">cai muito: ${'🔥'.repeat(t.prio)}</span>${selo}</span></button>`;
   };
+
+  /* Aviso de matéria em comum com outro concurso (comum.js). */
+  const emComum = id => Comum.porDisc(id).map(x => `<div class="card" style="margin-bottom:12px"><h3>🔗 Matéria em comum</h3>
+    <p class="small mut" style="margin-top:6px">Também está em <b>${esc(x.nome)}</b>. Lá: ${x.conc}/${x.total} temas concluídos · ${x.tot} respostas${x.tot ? ` · ${Math.round((x.ok / x.tot) * 100)}% de acerto` : ''}${x.erros ? ` · ${x.erros} erros pendentes` : ''}.</p>
+    <p class="small mut" style="margin-top:6px">As questões e os erros de lá entram na sua revisão e no caderno de erros daqui. Tema parecido feito lá conta aqui.</p></div>`).join('');
 
   const disciplina = ({ id }) => {
     const d = CAT.disc(id);
     const temas = CAT.temas.filter(t => t.disc.id === id).sort((a, b) => b.prio - a.prio);
     return `<div class="top"><button class="back" onclick="Nav.voltar()" aria-label="Voltar">←</button><h1>${d.ic} ${d.nome}</h1></div>
       <p class="mut" style="margin-bottom:12px">Toque num tema: aula com desenhos, depois a fase com desafios. As estrelas mostram seu melhor resultado.</p>
+      ${emComum(id)}
       <div class="board">${temas.map(tile).join('')}</div>
       <div class="grid g2" style="margin-top:16px">
         <button class="modo" style="--c:#ef4444" onclick="Quiz.chefao('${id}')"><b>👹 Chefão da matéria</b><span>Só questões difíceis. Gabarite para vencer.</span></button>
@@ -89,7 +96,7 @@ const Aula = (() => {
     const st = S().temas[id] || {};
     return `<div class="tela-tema" style="--c:${Jogos.cor(t)}">
       <div class="top"><button class="back" onclick="Nav.voltar()" aria-label="Voltar">←</button><h1 class="sp"></h1><button class="back" onclick="Telas.ouvir('${id}')" aria-label="Ouvir">🔊</button></div>
-      <div class="thero"><div class="sp"><div class="small">${t.disc.ic} ${t.disc.nome} · cai muito: ${'🔥'.repeat(t.prio)}</div><h2>${esc(t.t)}</h2>${estrelas(st.est || 0)}</div><div class="tic">${t.ic}</div></div>
+      <div class="thero"><div class="sp"><div class="small">${t.disc.ic} ${t.disc.nome} · cai muito: ${'🔥'.repeat(t.prio)}</div><h2>${esc(t.t)}</h2>${estrelas(st.est || 0)}${!st.conc && Comum.feitoFora(t) ? `<div class="small" style="margin-top:4px">🔗 Já concluído em ${esc(Comum.feitoFora(t).onde.join(', '))}</div>` : ''}</div><div class="tic">${t.ic}</div></div>
       <div class="tabs">${ABAS.map(([k, r]) => `<button class="${k === aba ? 'on' : ''}" onclick="Nav.ir('tema',{id:'${id}',aba:'${k}'},false)">${r}</button>`).join('')}</div>
       ${(corpo[aba] || corpo.aula)(t)}</div>`;
   };

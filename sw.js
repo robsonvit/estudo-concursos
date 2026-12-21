@@ -1,12 +1,12 @@
 /* Guarda o app no aparelho para abrir sem internet.
    Ao publicar uma nova versão, mudar VERSAO para o app se atualizar. */
-const VERSAO = 'estudo-v10';
+const VERSAO = 'estudo-v11';
 const ARQUIVOS = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/config.js', 'dados/pacote.js', 'js/conteudo.js', 'js/visuais.js', 'js/estado.js', 'js/base.js',
   'js/telas.js', 'js/quiz.js', 'js/extras.js', 'js/sync.js', 'js/app.js',
   'dados/jogos-port.js', 'dados/jogos-sus.js', 'dados/jogos-odonto.js', 'dados/jogos-pcmg.js', 'js/desenhos-base.js', 'js/desenhos-port-sus.js', 'js/desenhos-odonto.js', 'js/desenhos-pcmg.js',
-  'js/jogos.js', 'js/jogos-modos.js', 'js/aula.js', 'js/mapa.js', 'js/licao.js', 'js/oficina.js', 'js/palacio.js', 'dados/facil-odonto.js', 'dados/facil-pcmg.js', 'dados/facil-pcmg2.js', 'js/sono.js', 'js/juntar-aula.js',
+  'js/jogos.js', 'js/jogos-modos.js', 'js/aula.js', 'js/mapa.js', 'js/licao.js', 'js/oficina.js', 'js/palacio.js', 'dados/facil-odonto.js', 'dados/facil-pcmg.js', 'dados/facil-pcmg2.js', 'js/sono.js', 'js/juntar-aula.js', 'js/comum.js',
   'dados/aula-odonto-port.js', 'dados/aula-odonto-port2.js', 'dados/aula-odonto-sus.js', 'dados/aula-odonto-od1.js', 'dados/aula-odonto-od2.js', 'dados/aula-odonto-od3.js',
   'dados/aula-pcmg-port.js', 'dados/aula-pcmg-info.js', 'dados/aula-pcmg-lop.js', 'dados/aula-pcmg-dir.js', 'dados/aula-pcmg-ml.js', 'dados/aula-pcmg-crim.js',
   'icones/icone-192.png', 'icones/icone-512.png', 'icones/apple-touch-icon.png'

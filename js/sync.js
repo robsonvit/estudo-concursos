@@ -37,13 +37,24 @@ const Sync = (() => {
     return j;
   };
 
-  const subir = async () => {
+  const subirComo = async (concurso, dados) => {
     const r = await fetch(CONFIG.api, {
       method: 'POST',
-      body: JSON.stringify({ chave: CONFIG.chave, concurso: CURSO.id, dados: Estado.paraNuvem() })
+      body: JSON.stringify({ chave: CONFIG.chave, concurso, dados })
     });
     const j = await r.json();
     if (!j.ok) throw new Error(j.erro || 'falha ao salvar');
+  };
+  const subir = () => subirComo(CURSO.id, Estado.paraNuvem());
+
+  /* Matérias em comum: guarda aqui o progresso dos outros concursos que veio da planilha
+     e envia os que mudaram neste aparelho (já juntos com a planilha, então nada se perde). */
+  const outros = async progresso => {
+    Object.entries(progresso || {}).forEach(([id, r]) => Comum.mesclarNuvem(id, r));
+    for (const id of Comum.sujos()) {
+      await subirComo(id, Comum.paraNuvem(id));
+      Comum.limpar(id);
+    }
   };
 
   const avisarConteudoNovo = () => UI.modal(`<h3>✨ Conteúdo novo chegou!</h3><p class="mut">Tem atualização de questões ou temas na planilha.</p><button class="btn ac full" style="margin-top:12px" onclick="location.reload()">Atualizar agora</button>`);
@@ -59,6 +70,7 @@ const Sync = (() => {
       const mudou = Conteudo.atualizar(Conteudo.converter(j.conteudo || {}));
       Estado.mesclar((j.progresso || {})[CURSO.id]);
       await subir();
+      await outros(j.progresso);
       pendente = false;
       marcar('ok');
       if (mudou) avisarConteudoNovo();
@@ -77,6 +89,7 @@ const Sync = (() => {
     clearTimeout(timer);
     timer = setTimeout(async () => {
       if (!navigator.onLine) { marcar('offline'); return; }
+      if (Comum.sujos().length) { sincronizar(); return; } // outro concurso mudou: precisa baixar e juntar antes
       try { await subir(); pendente = false; marcar('ok'); }
       catch (e) { console.error('Envio falhou:', e); marcar('erro'); }
     }, ESPERA_ENVIO_MS);

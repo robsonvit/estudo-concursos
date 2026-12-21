@@ -54,26 +54,30 @@ const Estado = (() => {
   const juntarMapa = (a = {}, b = {}, fn) => Object.keys({ ...a, ...b }).reduce((o, k) => ({ ...o, [k]: fn(a[k], b[k]) }), {});
   const juntarDia = (a, b) => (!a ? b : !b ? a : { xp: Math.max(a.xp, b.xp), q: Math.max(a.q, b.q), ok: Math.max(a.ok, b.ok) });
   const juntarTema = (a, b) => (!a ? b : !b ? a : { visto: !!(a.visto || b.visto), conc: !!(a.conc || b.conc), melhor: Math.max(a.melhor || 0, b.melhor || 0), est: Math.max(a.est || 0, b.est || 0) });
+  /* Junta dois progressos (puro: não muda nenhum dos dois). Também usado para os outros concursos. */
+  const juntar = (A, r) => {
+    const sims = [...(A.sims || []), ...(r.sims || [])];
+    const unicos = sims.filter((s, i) => sims.findIndex(x => x.data === s.data && x.pct === s.pct) === i).sort((a, b) => a.data.localeCompare(b.data));
+    return {
+      ...A,
+      xp: Math.max(A.xp || 0, r.xp || 0),
+      inicio: [A.inicio, r.inicio].filter(Boolean).sort()[0],
+      dias: juntarMapa(A.dias, r.dias, juntarDia),
+      temas: juntarMapa(A.temas, r.temas, juntarTema),
+      qs: juntarMapa(A.qs, r.qs, maisNovo),
+      fc: juntarMapa(A.fc, r.fc, maisNovo),
+      conq: [...new Set([...(A.conq || []), ...(r.conq || [])])],
+      sims: unicos,
+      revisoes: Math.max(A.revisoes || 0, r.revisoes || 0),
+      melhorCombo: Math.max(A.melhorCombo || 0, r.melhorCombo || 0),
+      recRel: Math.max(A.recRel || 0, r.recRel || 0),
+      dataProva: (r.dataProvaT || 0) > (A.dataProvaT || 0) ? r.dataProva : A.dataProva,
+      dataProvaT: Math.max(A.dataProvaT || 0, r.dataProvaT || 0)
+    };
+  };
   const mesclar = r => {
     if (!r || typeof r !== 'object') return;
-    const sims = [...S.sims, ...(r.sims || [])];
-    const unicos = sims.filter((s, i) => sims.findIndex(x => x.data === s.data && x.pct === s.pct) === i).sort((a, b) => a.data.localeCompare(b.data));
-    S = {
-      ...S,
-      xp: Math.max(S.xp, r.xp || 0),
-      inicio: [S.inicio, r.inicio].filter(Boolean).sort()[0],
-      dias: juntarMapa(S.dias, r.dias, juntarDia),
-      temas: juntarMapa(S.temas, r.temas, juntarTema),
-      qs: juntarMapa(S.qs, r.qs, maisNovo),
-      fc: juntarMapa(S.fc, r.fc, maisNovo),
-      conq: [...new Set([...S.conq, ...(r.conq || [])])],
-      sims: unicos,
-      revisoes: Math.max(S.revisoes, r.revisoes || 0),
-      melhorCombo: Math.max(S.melhorCombo, r.melhorCombo || 0),
-      recRel: Math.max(S.recRel || 0, r.recRel || 0),
-      dataProva: (r.dataProvaT || 0) > (S.dataProvaT || 0) ? r.dataProva : S.dataProva,
-      dataProvaT: Math.max(S.dataProvaT || 0, r.dataProvaT || 0)
-    };
+    S = juntar(S, r);
     salvar(false);
   };
   /* O que vai para a planilha (preferências do aparelho ficam fora). */
@@ -118,12 +122,15 @@ const Estado = (() => {
   };
 
   const responder = (qid, nivelQ, acertou, revisao = false) => {
-    const reg = S.qs[qid] || { ok: 0, err: 0 };
+    // Questão de outro concurso (matéria em comum): o registro fica no progresso dele.
+    const fora = Comum.ehFora(qid);
+    const reg = (fora ? Comum.reg('qs', qid) : S.qs[qid]) || { ok: 0, err: 0 };
     const novoReg = agendar({ ...reg, ok: reg.ok + (acertou ? 1 : 0), err: reg.err + (acertou ? 0 : 1) }, acertou);
     const d = dia();
     const combo = acertou ? S.combo + 1 : 0;
+    if (fora) Comum.gravar('qs', qid, novoReg);
     set({
-      qs: { ...S.qs, [qid]: novoReg },
+      ...(fora ? {} : { qs: { ...S.qs, [qid]: novoReg } }),
       dias: { ...S.dias, [hoje()]: { ...d, q: d.q + 1, ok: d.ok + (acertou ? 1 : 0) } },
       combo, melhorCombo: Math.max(S.melhorCombo, combo),
       revisoes: S.revisoes + (revisao ? 1 : 0)
@@ -142,7 +149,10 @@ const Estado = (() => {
   };
 
   const flash = (fid, lembrou) => {
-    set({ fc: { ...S.fc, [fid]: agendar(S.fc[fid] || {}, lembrou) }, revisoes: S.revisoes + 1 });
+    if (Comum.ehFora(fid)) {
+      Comum.gravar('fc', fid, agendar(Comum.reg('fc', fid) || {}, lembrou));
+      set({ revisoes: S.revisoes + 1 });
+    } else set({ fc: { ...S.fc, [fid]: agendar(S.fc[fid] || {}, lembrou) }, revisoes: S.revisoes + 1 });
     if (lembrou) ganharXP(5);
     if (S.revisoes >= 50) conquistar('rev50');
   };
@@ -184,5 +194,5 @@ const Estado = (() => {
   };
   const zerar = () => { S = novo(); salvar(); };
 
-  return { aoSalvar, mesclar, paraNuvem, get, set, hoje, somaDias, nivel, dia, sequencia, ganharXP, responder, flash, concluirTema, salvarEstrelas, marcarVisto, registrarSimulado, vencidos, exportar, importar, zerar, pegarNovasConq, conquistar, CONQUISTAS, META_DIA };
+  return { aoSalvar, juntar, mesclar, paraNuvem, get, set, hoje, somaDias, nivel, dia, sequencia, ganharXP, responder, flash, concluirTema, salvarEstrelas, marcarVisto, registrarSimulado, vencidos, exportar, importar, zerar, pegarNovasConq, conquistar, CONQUISTAS, META_DIA };
 })();

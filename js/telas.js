@@ -16,17 +16,23 @@ const Telas = (() => {
 
   const saudacao = () => { const h = new Date().getHours(); return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'; };
 
-  const temaDoDia = () => CAT.ordem.find(t => !S().temas[t.id]?.conc) || null;
-  const pendentes = () => ({ q: Estado.vencidos(S().qs).filter(CAT.q).length, f: Estado.vencidos(S().fc).filter(CAT.fc).length });
+  const temaDoDia = () => CAT.ordem.find(t => !Comum.concluido(t)) || null;
+  /* Revisão e erros juntam este concurso com as matérias em comum dos outros (comum.js). */
+  const qsVencidas = () => [...Estado.vencidos(S().qs).map(CAT.q).filter(Boolean), ...Comum.vencidas()];
+  const fcVencidos = () => [...Estado.vencidos(S().fc).map(CAT.fc).filter(Boolean), ...Comum.flashVencidos()];
+  const listaErros = () => [...CAT.questoes.filter(q => (S().qs[q.id]?.err || 0) > 0 && (S().qs[q.id]?.caixa ?? 0) < 2), ...Comum.erros()];
+  const pendentes = () => ({ q: qsVencidas().length, f: fcVencidos().length });
+  const origem = q => (q.fora ? ` · <span class="pill" style="padding:1px 7px;font-size:11px">🔗 ${esc(Comum.nomeCurso(q.fora))}</span>` : '');
 
   const progressoDisc = d => {
-    const conc = d.temas.filter(t => S().temas[t.id]?.conc).length;
+    const conc = d.temas.filter(t => Comum.concluido({ ...t, disc: d })).length;
     return { conc, total: d.temas.length, pct: Math.round((conc / d.temas.length) * 100) };
   };
 
   const taxaDisc = d => {
     const regs = CAT.qsDaDisc(d.id).map(q => S().qs[q.id]).filter(Boolean);
-    const ok = regs.reduce((a, r) => a + r.ok, 0), tot = regs.reduce((a, r) => a + r.ok + r.err, 0);
+    const fora = Comum.somaRegs(d.id);
+    const ok = regs.reduce((a, r) => a + r.ok, 0) + fora.ok, tot = regs.reduce((a, r) => a + r.ok + r.err, 0) + fora.tot;
     return tot ? ok / tot : null;
   };
 
@@ -88,7 +94,7 @@ const Telas = (() => {
         const p = progressoDisc(d);
         return `<button class="item disc" style="--c:${d.cor};animation-delay:${i * 0.06}s" onclick="Nav.ir('disciplina',{id:'${d.id}'})">
           <div class="ic">${d.ic}</div>
-          <div class="sp"><h3>${d.nome}</h3><div class="small mut">${p.conc}/${p.total} temas · peso ~${d.peso}%</div><div class="bar" style="margin-top:6px"><i style="width:${p.pct}%;background:${d.cor}"></i></div></div><span>›</span></button>`;
+          <div class="sp"><h3>${d.nome}</h3><div class="small mut">${p.conc}/${p.total} temas · peso ~${d.peso}%${Comum.porDisc(d.id).length ? ' · 🔗 em comum' : ''}</div><div class="bar" style="margin-top:6px"><i style="width:${p.pct}%;background:${d.cor}"></i></div></div><span>›</span></button>`;
       }).join('')}
       <div class="card"><h3>🌡️ Termômetro de prioridade</h3><p class="small mut">Junta o peso da matéria com a sua taxa de erro. Barra maior = estude mais.</p>
         ${termo.map(x => `<div style="margin-top:12px"><div class="row small"><b>${x.d.ic} ${x.d.nome}</b><span class="sp"></span>${x.tx == null ? 'sem dados' : Math.round(x.tx * 100) + '% de acerto'}</div>
@@ -105,23 +111,24 @@ const Telas = (() => {
   /* ---------- REVISÃO ---------- */
   const revisao = () => {
     const p = pendentes();
-    const erros = CAT.questoes.filter(q => (S().qs[q.id]?.err || 0) > 0 && (S().qs[q.id]?.caixa ?? 0) < 2).length;
+    const erros = listaErros().length;
     return `${topo('Revisão espaçada', false)}
     <div class="stack">
       <div class="card"><p class="mut">O jogo traz de volta cada questão e flashcard em <b>1, 3, 7, 15 e 30 dias</b>. Errou? Volta para o começo. É assim que a memória fixa.</p></div>
       <button class="item" onclick="Quiz.revisao()" ${p.q ? '' : 'disabled style="opacity:.5"'}><div class="ic">✍️</div><div class="sp"><h3>Questões para revisar</h3><div class="small mut">${p.q} vencem hoje</div></div></button>
-      <button class="item" onclick="Extras.flash(Estado.vencidos(Estado.get().fc).map(CAT.fc).filter(Boolean),'Revisão')" ${p.f ? '' : 'disabled style="opacity:.5"'}><div class="ic">⚡</div><div class="sp"><h3>Flashcards para revisar</h3><div class="small mut">${p.f} vencem hoje</div></div></button>
+      <button class="item" onclick="Extras.flash(Telas.fcVencidos(),'Revisão')" ${p.f ? '' : 'disabled style="opacity:.5"'}><div class="ic">⚡</div><div class="sp"><h3>Flashcards para revisar</h3><div class="small mut">${p.f} vencem hoje</div></div></button>
       <button class="item" onclick="Nav.ir('erros')"><div class="ic">📕</div><div class="sp"><h3>Caderno de erros</h3><div class="small mut">${erros} questões ainda não dominadas</div></div></button>
       <button class="item" onclick="Extras.cincoMin()"><div class="ic">⚡</div><div class="sp"><h3>Modo 5 minutos</h3><div class="small mut">5 questões aleatórias</div></div></button>
     </div>`;
   };
 
   const erros = () => {
-    const lista = CAT.questoes.filter(q => (S().qs[q.id]?.err || 0) > 0 && (S().qs[q.id]?.caixa ?? 0) < 2);
+    const lista = listaErros();
+    const deFora = lista.filter(q => q.fora).length;
     return `${topo('📕 Caderno de erros')}
     <div class="stack">
-      ${lista.length ? `<button class="btn ac full" onclick="Quiz.iniciar({titulo:'Caderno de erros',questoes:UI.embaralhar(CAT.questoes.filter(q=>(Estado.get().qs[q.id]?.err||0)>0&&(Estado.get().qs[q.id]?.caixa??0)<2)),revisao:true})">Treinar meus ${lista.length} erros 💪</button>` : '<div class="card"><h3>Nenhum erro pendente 🎉</h3><p class="mut">Questão errada aparece aqui até você acertá-la duas vezes na revisão.</p></div>'}
-      ${lista.map(q => `<div class="card"><div class="small mut">${q.disc.ic} ${q.tema.t} · <span class="lvlb l${q.n}">${NOMES_NIVEL[q.n]}</span> · errou ${S().qs[q.id].err}x</div><p style="margin:8px 0">${fmt(q.enun)}</p><div class="exp">✅ ${fmt(q.alts[q.c])}<div class="small mut">${fmt(q.exp)}</div></div></div>`).join('')}
+      ${lista.length ? `<button class="btn ac full" onclick="Quiz.iniciar({titulo:'Caderno de erros',questoes:UI.embaralhar(Telas.listaErros()),revisao:true})">Treinar meus ${lista.length} erros 💪</button>${deFora ? `<p class="small mut">🔗 ${deFora} vêm de matérias em comum com outro concurso. Acertou aqui, conta lá também.</p>` : ''}` : '<div class="card"><h3>Nenhum erro pendente 🎉</h3><p class="mut">Questão errada aparece aqui até você acertá-la duas vezes na revisão.</p></div>'}
+      ${lista.map(q => `<div class="card"><div class="small mut">${q.disc.ic} ${q.tema.t} · <span class="lvlb l${q.n}">${NOMES_NIVEL[q.n]}</span> · errou ${Comum.registro(q).err}x${origem(q)}</div><p style="margin:8px 0">${fmt(q.enun)}</p><div class="exp">✅ ${fmt(q.alts[q.c])}<div class="small mut">${fmt(q.exp)}</div></div></div>`).join('')}
     </div>`;
   };
 
@@ -183,6 +190,6 @@ const Telas = (() => {
   const ABA = { hoje: 'hoje', materias: 'materias', disciplina: 'materias', tema: 'materias', revisao: 'revisao', erros: 'revisao', simulado: 'simulado', perfil: 'perfil', quiz: null, flash: null, jogo: null };
   const abaDe = tela => ABA[tela] ?? null;
 
-  return { hoje, materias, disciplina, tema, revisao, erros, simulado, perfil, quiz: () => Quiz.html(), flash: () => Extras.htmlFlash(), jogo: () => Jogos.html(),
+  return { listaErros, fcVencidos, qsVencidas, hoje, materias, disciplina, tema, revisao, erros, simulado, perfil, quiz: () => Quiz.html(), flash: () => Extras.htmlFlash(), jogo: () => Jogos.html(),
     depois: tela => { if (tela === 'tema') Aula.depois(); if (tela === 'jogo') Jogos.montar(); }, abaDe, ouvir, aplicarTema, alternarTema, copiarCodigo, colarCodigo, importar, zerar, temaDoDia };
 })();
