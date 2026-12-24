@@ -42,9 +42,10 @@ const Telas = (() => {
   const hoje = () => {
     const nv = Estado.nivel(), d = Estado.dia(), dias = diasAteProva(), t = temaDoDia(), p = pendentes();
     const meta = Math.min(100, Math.round((d.xp / Estado.META_DIA) * 100));
+    const alvo = dias == null ? '' : Editais.nomeDaData(S().dataProva);
     const contagem = dias == null
       ? `<div class="small">Edital ainda não saiu</div><button class="btn gh" style="margin-top:8px;color:#fff;background:rgba(255,255,255,.15)" onclick="Nav.raizAba('perfil')">📅 Definir data da prova</button>`
-      : `<div class="count">${Math.max(0, dias)}</div><div class="small">dias para a prova</div>`;
+      : `<div class="count">${Math.max(0, dias)}</div><div class="small">dias para a prova${alvo ? ` de <b>${esc(alvo)}</b>` : ''}</div>`;
     return `${topo(`${saudacao()}, ${CURSO.saudacao || 'Doutor! 🦷'}`, false)}
     <div class="stack">
       ${seletorConcurso()}
@@ -58,6 +59,7 @@ const Telas = (() => {
         <div class="bar" style="margin-top:6px"><i style="width:${nv.pct}%"></i></div>
         <div class="small" style="margin-top:4px;opacity:.85">Faltam ${nv.falta} XP para o próximo nível</div>
       </div>
+      ${Editais.doHoje()}
       ${t ? `<div class="card hoje-tema" style="--c:${Jogos.cor(t)}"><div class="pill">🎯 TEMA DE HOJE</div>
         <div class="row" style="margin:12px 0"><div class="ic" style="font-size:40px">${t.ic}</div><div class="sp"><h2>${esc(t.t)}</h2><div class="small">${t.disc.nome} · cai muito: ${'🔥'.repeat(t.prio)}</div></div></div>
         ${Jogos.dados(t.id)?.dg ? Desenho.html(Jogos.dados(t.id).dg) : ''}
@@ -153,13 +155,14 @@ const Telas = (() => {
     return `${topo('Perfil', false)}
     <div class="stack">
       <div class="card hero">${DENTE}<h2>Nv ${nv.n} · ${nv.titulo}</h2><p>${st.xp} XP · 🔥 ${Estado.sequencia()} dias · ${tot.q} questões · ${tot.q ? Math.round((tot.ok / tot.q) * 100) : 0}% de acerto</p><div class="bar" style="margin-top:10px"><i style="width:${nv.pct}%"></i></div></div>
+      ${Tutorial.convite()}
       <div class="card"><h3>🏅 Conquistas (${st.conq.length}/${Estado.CONQUISTAS.length})</h3><div class="badges" style="margin-top:12px">${Estado.CONQUISTAS.map(([id, ic, n, d]) => `<div class="badge ${st.conq.includes(id) ? '' : 'off'}" title="${d}"><span>${ic}</span>${n}<div class="mut">${d}</div></div>`).join('')}</div></div>
       <div class="card"><h3>☁️ Sincronização</h3><p class="small" id="syncinfo" style="margin:8px 0">${Sync.texto()}</p>
         ${Sync.ligado() ? '<button class="btn gh" onclick="Sync.sincronizar()">🔄 Sincronizar agora</button>' : ''}</div>
       ${Conteudo.lista.length > 1 ? `<div class="card"><h3>🎯 Concurso</h3><div class="stack" style="margin-top:10px">${Conteudo.lista.map(c => `<button class="item" onclick="Conteudo.trocar('${esc(c.id)}')"><div class="sp"><h3>${esc(c.cargo)}</h3><div class="small mut">${esc(c.orgao)} · ${esc(c.banca)}</div></div>${c.id === CURSO.id ? '<span class="done">✓ atual</span>' : '›'}</button>`).join('')}</div></div>` : ''}
       <div class="card"><h3>📲 Instalar o app</h3><p class="small mut">Android e PC: botão abaixo (ou menu do navegador → "Instalar app"). iPhone: abra no Safari → Compartilhar → "Adicionar à Tela de Início".</p>
         <button class="btn gh" style="margin-top:10px" onclick="App.instalar()">⬇️ Instalar</button></div>
-      <div class="card"><h3>📅 Data da prova</h3><p class="small mut">Edital: ${esc(CURSO.edital)}. Coloque a data quando sair.</p><input type="date" id="dprova" value="${st.dataProva || ''}" onchange="Estado.set({dataProva:this.value||null,dataProvaT:Date.now()});UI.toast('Data salva')"></div>
+      <div class="card"><h3>📅 Data da prova</h3><p class="small mut">Edital: ${esc(CURSO.edital)}. Coloque a data quando sair. A tela Hoje começa a contar os dias.</p><input type="date" id="dprova" value="${st.dataProva || ''}" onchange="Estado.set({dataProva:this.value||null,dataProvaT:Date.now()});UI.toast('Data salva');Nav.recarregar()">${Editais.doPerfil()}</div>
       <div class="card"><h3>⚙️ Preferências</h3><div class="grid g2" style="margin-top:10px">
         <button class="btn gh" onclick="Telas.alternarTema()">${st.tema === 'light' ? '🌙 Modo escuro' : '☀️ Modo claro'}</button>
         <button class="btn gh" onclick="Estado.set({som:!Estado.get().som});Nav.recarregar()">${st.som ? '🔊 Som ligado' : '🔇 Som desligado'}</button></div></div>
@@ -188,9 +191,9 @@ const Telas = (() => {
     UI.modal(`<h3>Zerar todo o progresso?</h3><p class="mut">Apaga o progresso deste aparelho. Com a sincronização ligada, o que está na planilha volta na próxima sincronização. Para apagar de vez, apague a linha na aba Progresso da planilha.</p><div class="grid g2" style="margin-top:12px"><button class="btn gh" onclick="UI.fecharModal()">Cancelar</button><button class="btn ac" onclick="Estado.zerar();UI.fecharModal();Nav.raizAba('hoje')">Zerar</button></div>`);
   };
 
-  const ABA = { hoje: 'hoje', provas: 'provas', prova: null, materias: 'materias', disciplina: 'materias', tema: 'materias', revisao: 'revisao', erros: 'revisao', simulado: 'simulado', perfil: 'perfil', quiz: null, flash: null, jogo: null };
+  const ABA = { hoje: 'hoje', provas: 'provas', prova: null, materias: 'materias', disciplina: 'materias', tema: 'materias', revisao: 'revisao', erros: 'revisao', simulado: 'simulado', perfil: 'perfil', tutorial: 'perfil', editais: 'perfil', quiz: null, flash: null, jogo: null };
   const abaDe = tela => ABA[tela] ?? null;
 
-  return { listaErros, fcVencidos, qsVencidas, hoje, materias, disciplina, tema, revisao, erros, simulado, perfil, quiz: () => Quiz.html(), flash: () => Extras.htmlFlash(), jogo: () => Jogos.html(), provas: () => MetodoTelas.central(), prova: () => MetodoTelas.prova(),
-    depois: tela => { if (tela === 'tema') Aula.depois(); if (tela === 'jogo') Jogos.montar(); if (tela === 'prova') MetodoTelas.depois(); }, abaDe, ouvir, aplicarTema, alternarTema, copiarCodigo, colarCodigo, importar, zerar, temaDoDia };
+  return { listaErros, fcVencidos, qsVencidas, hoje, materias, disciplina, tema, revisao, erros, simulado, perfil, quiz: () => Quiz.html(), flash: () => Extras.htmlFlash(), jogo: () => Jogos.html(), provas: () => MetodoTelas.central(), prova: () => MetodoTelas.prova(), editais: p => Editais.tela(p), tutorial: p => Tutorial.tela(p),
+    depois: (tela, p) => { if (tela === 'editais') Editais.depois(p); if (tela === 'tutorial') Tutorial.depois(p); if (tela === 'tema') Aula.depois(); if (tela === 'jogo') Jogos.montar(); if (tela === 'prova') MetodoTelas.depois(); }, abaDe, ouvir, aplicarTema, alternarTema, copiarCodigo, colarCodigo, importar, zerar, temaDoDia };
 })();
