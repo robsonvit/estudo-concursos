@@ -10,6 +10,9 @@ const Editais = (() => {
   const lista = () => window.EDITAIS?.lista || [];
   const achar = id => lista().find(e => e.id === id);
   const doCurso = () => lista().find(e => e.curso === CURSO.id);
+  /* Serve para quem estuda este concurso: usa este conteúdo ou é outro concurso do app para o mesmo cargo. */
+  const serve = e => e.estudo === CURSO.id || (!!e.curso && e.grupo === doCurso()?.grupo);
+  const temNoApp = e => !!e.curso && e.curso !== CURSO.id && Conteudo.lista.some(c => c.id === e.curso);
   const data = iso => iso.split('-').reverse().join('/');
   const diasAte = iso => Math.round((new Date(`${iso}T12:00`) - new Date(`${Estado.hoje()}T12:00`)) / DIA_MS);
   const emDias = n => (n === 0 ? 'hoje' : n === 1 ? 'amanhã' : `em ${n} dias`);
@@ -34,6 +37,7 @@ const Editais = (() => {
   const link = (url, texto) => (url ? `<a class="btn gh" target="_blank" rel="noopener" href="${esc(url)}">${texto}</a>` : '');
 
   const botaoData = e => {
+    if (temNoApp(e)) return `<button class="btn full" style="margin-top:12px" onclick="Conteudo.trocar('${e.curso}')">🎯 Estudar para este concurso</button>`;
     if (!e.prova || e.estudo !== CURSO.id || diasAte(e.prova) < 0) return '';
     if (Estado.get().dataProva === e.prova) return '<p class="small done" style="margin-top:12px">✔ A contagem do app usa esta data</p>';
     return `<button class="btn full" style="margin-top:12px" onclick="Editais.usarData('${e.id}')">📅 Contar os dias até esta prova</button>`;
@@ -78,7 +82,7 @@ const Editais = (() => {
 
   /* ---------- pedaços usados em Hoje e Perfil ---------- */
   const doPerfil = () => {
-    const atual = doCurso(), destaque = lista().find(e => e.destaque && e.id !== atual?.id && e.estudo === CURSO.id && situacao(e).k !== 'fechada');
+    const atual = doCurso(), destaque = lista().find(e => e.destaque && e.id !== atual?.id && serve(e) && situacao(e).k !== 'fechada');
     return `<p class="small" style="margin:14px 0 8px"><b>📋 Resumo do edital</b> <span class="mut">(toque para abrir)</span></p>
       ${atual ? cartao(atual) : ''}${destaque ? cartao(destaque) : ''}
       <button class="btn full" style="margin-top:12px" onclick="Nav.ir('editais')">📋 Ver todos os editais (${lista().length})</button>`;
@@ -90,7 +94,7 @@ const Editais = (() => {
   };
   /* A contagem aponta para outro concurso? Diz qual é (só quando a data bate com um único edital). */
   const nomeDaData = iso => {
-    const l = lista().filter(e => e.prova === iso && e.estudo === CURSO.id);
+    const l = lista().filter(e => e.prova === iso && serve(e));
     return l.length === 1 ? l[0].orgao.replace(/^Prefeitura de /, '') : '';
   };
   const usarData = id => {

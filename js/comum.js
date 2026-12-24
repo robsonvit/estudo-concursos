@@ -83,10 +83,23 @@ const Comum = (() => {
 
   /* ---------- listas para revisão e caderno ---------- */
   const hoje = () => Estado.hoje();
-  const vencidas = () => questoes.filter(q => { const r = reg('qs', q.id); return r?.prox && r.prox <= hoje(); });
-  const flashVencidos = () => flashes.filter(f => { const r = reg('fc', f.id); return r?.prox && r.prox <= hoje(); });
+  /* A mesma questão pode existir em dois concursos (Caparaó reaproveita temas de Conceição de Ipanema).
+     inedita: tira as que já existem aqui e as repetidas entre os outros.
+     semDobra: só tira a de fora se a daqui já foi respondida (senão a revisão dela sumiria). */
+  const chave = x => x.enun || x.f;
+  const daqui = new Map(CURSO.disciplinas.flatMap(d => d.temas.flatMap(t => [
+    ...t.q.map((q, i) => [q[1], ['qs', `${d.id}.${t.id}.${i}`]]),
+    ...(t.flash || []).map((f, i) => [f[0], ['fc', `${d.id}.${t.id}.f${i}`]])
+  ])));
+  const unicas = l => [...new Map(l.map(x => [chave(x), x])).values()];
+  const inedita = l => unicas(l.filter(x => !daqui.has(chave(x))));
+  const respondidaAqui = x => { const a = daqui.get(chave(x)); return !!a && !!Estado.get()[a[0]][a[1]]; };
+  const semDobra = l => unicas(l.filter(x => !respondidaAqui(x)));
+
+  const vencidas = () => semDobra(questoes.filter(q => { const r = reg('qs', q.id); return r?.prox && r.prox <= hoje(); }));
+  const flashVencidos = () => semDobra(flashes.filter(f => { const r = reg('fc', f.id); return r?.prox && r.prox <= hoje(); }));
   const pendente = r => (r?.err || 0) > 0 && (r?.caixa ?? 0) < 2;
-  const erros = () => questoes.filter(q => pendente(reg('qs', q.id)));
+  const erros = () => semDobra(questoes.filter(q => pendente(reg('qs', q.id))));
 
   /* Desempenho da matéria nos outros concursos. */
   const porDisc = discId => irmas.filter(x => x.minha.id === discId).map(({ curso, disc }) => {
@@ -125,5 +138,5 @@ const Comum = (() => {
   const sujos = () => lerSujos().filter(id => id !== CURSO.id);
   const limpar = id => { try { localStorage.setItem(K_SUJOS, JSON.stringify(lerSujos().filter(x => x !== id))); } catch (e) { console.error(e); } };
 
-  return { materia, nomeCurso, ehFora, reg, gravar, registro, vencidas, flashVencidos, erros, porDisc, somaRegs, feitoFora, concluido, diasFora, paraNuvem, mesclarNuvem, sujos, limpar, irmas, questoes, flashes };
+  return { materia, nomeCurso, ehFora, reg, gravar, registro, vencidas, flashVencidos, erros, inedita, porDisc, somaRegs, feitoFora, concluido, diasFora, paraNuvem, mesclarNuvem, sujos, limpar, irmas, questoes, flashes };
 })();

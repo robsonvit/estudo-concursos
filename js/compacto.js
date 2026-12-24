@@ -39,8 +39,39 @@ const Compacto = (() => {
     ...est, qs: mapear(est.qs, reg), fc: mapear(est.fc, reg), dias: mapear(est.dias, dia)
   });
 
-  const fechar = est => aplicar(est, fecharReg, fecharDia);
-  const abrir = est => aplicar(est, abrirReg, abrirDia);
+  /* Concurso grande (Caparaó tem 720 questões): quando passa de GRANDE letras, junta os registros do mesmo tema em um texto só.
+     { "port.interp.0": [3,1], "port.interp.1": [2] } → { "port.interp.": "3,1;2" }, com números em base 36. */
+  const GRANDE = 30000;
+  const B36 = 36;
+  const partir = id => /^(.*\D)(\d+)$/.exec(id);
+  const agrupar = mapa => {
+    const pares = Object.entries(mapa || {});
+    const soltos = pares.filter(([id, r]) => !partir(id) || !Array.isArray(r));
+    const grupos = pares.filter(([id, r]) => partir(id) && Array.isArray(r)).reduce((m, [id, r]) => {
+      const [, pre, n] = partir(id);
+      const lista = m.get(pre) || m.set(pre, []).get(pre);
+      lista[Number(n)] = r.map(x => (x == null ? '' : x.toString(B36))).join(',');
+      return m;
+    }, new Map());
+    return Object.fromEntries([...soltos, ...[...grupos].map(([pre, l]) => [pre, Array.from(l, x => x ?? '').join(';')])]);
+  };
+  /* Se o mesmo registro vier junto e solto (aparelho com versão antiga), fica o mais novo. */
+  const T = 4;
+  const maisNovo = (a, b) => (a && (a[T] || 0) > (b[T] || 0) ? a : b);
+  const desagrupar = mapa => Object.entries(mapa || {}).reduce((m, [id, r]) => {
+    const itens = typeof r !== 'string' ? [[id, r]]
+      : r.split(';').map((s, n) => [id + n, s && s.split(',').map(x => (x === '' ? null : parseInt(x, B36)))]).filter(([, x]) => x);
+    itens.forEach(([k, x]) => m.set(k, Array.isArray(x) && Array.isArray(m.get(k)) ? maisNovo(m.get(k), x) : x));
+    return m;
+  }, new Map());
+
+  const fechar = est => {
+    const simples = aplicar(est, fecharReg, fecharDia);
+    if (!simples || typeof simples !== 'object' || JSON.stringify(simples).length <= GRANDE) return simples;
+    return { ...simples, qs: agrupar(simples.qs), fc: agrupar(simples.fc) };
+  };
+  const abrir = est => (!est || typeof est !== 'object' ? est
+    : aplicar({ ...est, qs: Object.fromEntries(desagrupar(est.qs)), fc: Object.fromEntries(desagrupar(est.fc)) }, abrirReg, abrirDia));
 
   return { fechar, abrir };
 })();

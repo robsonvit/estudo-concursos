@@ -189,7 +189,7 @@
   D.cpod = () => svg(`${[['C', 'cariados', C.R], ['P', 'perdidos', C.K], ['O', 'obturados', C.B], ['D', 'dentes', C.N]].map(([l, n, c], i) => `
     <g class="a-pop" ${atr(i, 0.25)}>${ret(10 + i * 76, 12, 68, 62, c, 12)}${t(44 + i * 76, 52, l, 'g w')}</g>${t(44 + i * 76, 92, n, 's b')}`).join('')}
     ${caixa(10, 110, 300, 40, ['ceo-d (decíduos): o "e" = EXTRAÇÃO INDICADA'], C.O, { i: 4, fs: 's' })}
-    ${t(160, 182, 'idade-índice: 12 anos · SB Brasil 2010: 2,07', 'b')}`, 'Índice CPO-D');
+    ${t(160, 182, 'aos 12 anos: 2,07 (2010) → 1,67 (2023)', 'b')}`, 'Índice CPO-D');
 
   D.pode = () => svg(chips([['✅ prescrever (uso odontológico)', C.G], ['✅ anestesia local e troncular', C.G], ['✅ atestar, inclusive falta ao trabalho', C.G], ['✅ analgesia e hipnose (habilitado)', C.G]], { cols: 1, titulo: 'Lei 5.081/1966: o CD pode' }), 'O que o cirurgião-dentista pode fazer');
 

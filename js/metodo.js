@@ -150,7 +150,7 @@ const Metodo = (() => {
   const questoesDoAtaque = discId => {
     const vistas = CAT.qsDaDisc(discId).filter(q => reg(q).v);
     const erradas = UI.embaralhar(vistas.filter(q => reg(q).r !== R.SABIA));
-    const fora = UI.embaralhar(Comum.questoes.filter(q => q.disc.id === discId));
+    const fora = UI.embaralhar(Comum.inedita(Comum.questoes.filter(q => q.disc.id === discId)));
     const certas = UI.embaralhar(vistas.filter(q => reg(q).r === R.SABIA));
     return [...erradas, ...fora, ...certas].slice(0, TAM_ATAQUE);
   };

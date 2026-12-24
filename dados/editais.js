@@ -8,13 +8,14 @@ window.EDITAIS = (() => {
   const ANEXO = 'https://arquivos1.ibgpconcursos.com.br/site/anexos';
   const RADAR = 'https://radardeconcurso.com.br/concurso/prefeitura-de-';
   const ODONTO = 'odonto-conceicao-ipanema';
+  const CAPARAO = 'odonto-caparao';
   const dentista = e => ({ grupo: 'dentista', estudo: ODONTO, conf: 'lista', req: 'Odontologia + CRO', ...e });
 
   return {
     atualizado: '2026-12-24',
     lista: [
       dentista({
-        id: 'caparao', orgao: 'Prefeitura de Caparaó-MG', cargo: 'Odontólogo', banca: 'IBGP', conf: 'edital', km: 52, destaque: true,
+        id: 'caparao', curso: CAPARAO, estudo: CAPARAO, orgao: 'Prefeitura de Caparaó-MG', cargo: 'Odontólogo', banca: 'IBGP', conf: 'edital', km: 52, destaque: true,
         sal: 'R$ 5.692,60', jornada: '40 h', vagas: '1 vaga + cadastro de reserva',
         insc: ['2027-02-22', '2027-03-23'], hora: 'das 9h do 1º dia às 16h do último', taxa: 'R$ 100,00', pagar: '2027-03-24', isencao: '22 a 24/02/2027',
         prova: '2027-04-25', turno: 'Domingo de manhã, 9h15 às 12h15. O portão fecha às 9h.', local: 'Caparaó-MG de preferência. Se faltar sala, cidade vizinha.',
