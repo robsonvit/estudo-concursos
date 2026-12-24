@@ -48,6 +48,7 @@ const Telas = (() => {
     return `${topo(`${saudacao()}, ${CURSO.saudacao || 'Doutor! 🦷'}`, false)}
     <div class="stack">
       ${seletorConcurso()}
+      ${MetodoTelas.cartaoHoje()}
       <div class="card hero">${DENTE}
         <div class="row" style="align-items:flex-start">
           <div class="sp">${contagem}<div class="small" style="margin-top:10px">${esc(CURSO.cargo)} · ${esc(CURSO.orgao)}</div><div class="small">Banca: <b>${esc(CURSO.banca)}</b></div></div>
@@ -75,7 +76,7 @@ const Telas = (() => {
         <button class="item" onclick="Nav.ir('erros')"><div class="ic">📕</div><div class="sp"><h3>Caderno de erros</h3><div class="small mut">Tudo que você errou, num lugar só</div></div></button>
       </div>
       ${Sono.cartao()}
-      <div class="card"><h3>⏱️ Sua rotina de hoje (${CURSO.rotina.reduce((a, r) => a + r.min, 0)} min)</h3>
+      <div class="card"><h3>⏱️ Depois da meta de provas: rotina extra (${CURSO.rotina.reduce((a, r) => a + r.min, 0)} min)</h3>
         <div class="rotina" style="margin-top:12px">${CURSO.rotina.map(r => `<div class="rot"><span>${r.ic}</span>${r.t}<div class="mut">${r.min} min</div></div>`).join('')}</div>
         <p class="small mut" style="margin-top:10px">Sábado: simulado. Domingo: caderno de erros.</p></div>
     </div>`;
@@ -187,9 +188,9 @@ const Telas = (() => {
     UI.modal(`<h3>Zerar todo o progresso?</h3><p class="mut">Apaga o progresso deste aparelho. Com a sincronização ligada, o que está na planilha volta na próxima sincronização. Para apagar de vez, apague a linha na aba Progresso da planilha.</p><div class="grid g2" style="margin-top:12px"><button class="btn gh" onclick="UI.fecharModal()">Cancelar</button><button class="btn ac" onclick="Estado.zerar();UI.fecharModal();Nav.raizAba('hoje')">Zerar</button></div>`);
   };
 
-  const ABA = { hoje: 'hoje', materias: 'materias', disciplina: 'materias', tema: 'materias', revisao: 'revisao', erros: 'revisao', simulado: 'simulado', perfil: 'perfil', quiz: null, flash: null, jogo: null };
+  const ABA = { hoje: 'hoje', provas: 'provas', prova: null, materias: 'materias', disciplina: 'materias', tema: 'materias', revisao: 'revisao', erros: 'revisao', simulado: 'simulado', perfil: 'perfil', quiz: null, flash: null, jogo: null };
   const abaDe = tela => ABA[tela] ?? null;
 
-  return { listaErros, fcVencidos, qsVencidas, hoje, materias, disciplina, tema, revisao, erros, simulado, perfil, quiz: () => Quiz.html(), flash: () => Extras.htmlFlash(), jogo: () => Jogos.html(),
-    depois: tela => { if (tela === 'tema') Aula.depois(); if (tela === 'jogo') Jogos.montar(); }, abaDe, ouvir, aplicarTema, alternarTema, copiarCodigo, colarCodigo, importar, zerar, temaDoDia };
+  return { listaErros, fcVencidos, qsVencidas, hoje, materias, disciplina, tema, revisao, erros, simulado, perfil, quiz: () => Quiz.html(), flash: () => Extras.htmlFlash(), jogo: () => Jogos.html(), provas: () => MetodoTelas.central(), prova: () => MetodoTelas.prova(),
+    depois: tela => { if (tela === 'tema') Aula.depois(); if (tela === 'jogo') Jogos.montar(); if (tela === 'prova') MetodoTelas.depois(); }, abaDe, ouvir, aplicarTema, alternarTema, copiarCodigo, colarCodigo, importar, zerar, temaDoDia };
 })();

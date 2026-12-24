@@ -18,6 +18,7 @@ const Relampago = (() => {
   const iniciar = () => {
     const pool = UI.embaralhar(todas());
     if (!pool.length) { UI.toast('Ainda não há desafios.'); return; }
+    if (!MetodoTelas.podeJogar()) return;
     Jogos.iniciar({ tipo: 'relampago', titulo: '⚡ Relâmpago', cor: '#f97316', pool, acertos: 0, total: 0, resta: SEGUNDOS });
   };
 
@@ -78,6 +79,7 @@ const Memoria = (() => {
       : CAT.temas.flatMap(t => (Jogos.dados(t.id)?.pares || []).map(p => ({ p, t })));
     const escolhidos = UI.embaralhar(base).slice(0, PARES);
     if (escolhidos.length < 3) { UI.toast('Poucos pares neste tema.'); return; }
+    if (!MetodoTelas.podeJogar()) return;
     const cartas = UI.embaralhar(escolhidos.flatMap((x, par) => [{ txt: x.p[0], par, t: x.t, lado: 0 }, { txt: x.p[1], par, t: x.t, lado: 1 }]));
     const t = id ? CAT.tema(id) : null;
     Jogos.iniciar({ tipo: 'memoria', titulo: t ? `🧠 Memória · ${t.t}` : '🧠 Memória', cor: t ? Jogos.cor(t) : '#8b5cf6', cartas, abertas: [], achados: 0, mov: 0, total: escolhidos.length, id });

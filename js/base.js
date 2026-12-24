@@ -156,7 +156,7 @@ const UI = (() => {
 /* Navegação simples com pilha (botão voltar). */
 const Nav = (() => {
   const pilha = [];
-  const ABAS = [['hoje', '🏠', 'Hoje'], ['materias', '📚', 'Matérias'], ['revisao', '🔁', 'Revisão'], ['simulado', '⏱️', 'Simulado'], ['perfil', '👤', 'Perfil']];
+  const ABAS = [['hoje', '🏠', 'Hoje'], ['provas', '📝', 'Provas'], ['materias', '📚', 'Matérias'], ['revisao', '🔁', 'Revisão'], ['simulado', '⏱️', 'Simulado'], ['perfil', '👤', 'Perfil']];
   let atual = null;
 
   const desenharBarra = aba => {
@@ -165,7 +165,7 @@ const Nav = (() => {
   };
 
   const ir = (tela, params = {}, empilhar = true) => {
-    const transitoria = atual && ['quiz', 'flash', 'jogo'].includes(atual.tela);
+    const transitoria = atual && ['quiz', 'flash', 'jogo', 'prova'].includes(atual.tela);
     if (tela !== 'jogo') Jogos.parar();
     if (empilhar && atual && !transitoria) pilha.push(atual);
     atual = { tela, params };

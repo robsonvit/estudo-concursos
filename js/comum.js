@@ -56,7 +56,7 @@ const Comum = (() => {
   const cache = {};
   const ler = id => {
     if (!cache[id]) {
-      try { cache[id] = { ...VAZIO(), ...JSON.parse(localStorage.getItem('estudo-' + id) || '{}') }; }
+      try { cache[id] = { ...VAZIO(), ...Compacto.abrir(JSON.parse(localStorage.getItem('estudo-' + id) || '{}')) }; }
       catch (e) { console.error('Progresso ilegível de', id, e); cache[id] = VAZIO(); }
     }
     return cache[id];
@@ -112,8 +112,11 @@ const Comum = (() => {
   };
   const concluido = t => !!(Estado.get().temas[t.id]?.conc || feitoFora(t));
 
+  /* O que foi estudado num dia nos outros concursos (a meta de provas do dia vale para todos). */
+  const diasFora = d => Conteudo.lista.filter(c => c.id !== CURSO.id).map(c => ler(c.id).dias[d]).filter(Boolean);
+
   /* ---------- nuvem ---------- */
-  const paraNuvem = id => { const { tema, som, combo, visual2, ...resto } = ler(id); return resto; };
+  const paraNuvem = id => { const { tema, som, combo, visual2, ...resto } = ler(id); return Compacto.fechar(resto); };
   const mesclarNuvem = (id, r) => {
     if (id === CURSO.id || !r || typeof r !== 'object') return;
     const local = ler(id);
@@ -122,5 +125,5 @@ const Comum = (() => {
   const sujos = () => lerSujos().filter(id => id !== CURSO.id);
   const limpar = id => { try { localStorage.setItem(K_SUJOS, JSON.stringify(lerSujos().filter(x => x !== id))); } catch (e) { console.error(e); } };
 
-  return { materia, nomeCurso, ehFora, reg, gravar, registro, vencidas, flashVencidos, erros, porDisc, somaRegs, feitoFora, concluido, paraNuvem, mesclarNuvem, sujos, limpar, irmas, questoes, flashes };
+  return { materia, nomeCurso, ehFora, reg, gravar, registro, vencidas, flashVencidos, erros, porDisc, somaRegs, feitoFora, concluido, diasFora, paraNuvem, mesclarNuvem, sujos, limpar, irmas, questoes, flashes };
 })();

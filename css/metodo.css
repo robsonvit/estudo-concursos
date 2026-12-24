@@ -1,0 +1,63 @@
+/* Método das provas: missão do dia, folhas de prova, correção e provas reais. Usa as cores do app.css. */
+.missao{position:relative;overflow:hidden;color:#fff;border:0;background:linear-gradient(135deg,#ea580c,#db2777 60%,#7c3aed)}
+.missao b,.missao h2{color:#fff}
+.missao h2{margin:10px 0 4px;font-size:26px}
+.missao h2 small{font-size:14px;font-weight:600;opacity:.9}
+.missao .pill{background:rgba(255,255,255,.22);color:#fff;font-size:11px}
+.missao .ring i{background:#8f1d56}
+.missao .btn.branco{background:#fff;color:#9d174d;border:0;box-shadow:0 6px 18px rgba(0,0,0,.2)}
+.lk{display:inline-block;padding:10px 2px 0;font-size:14px;font-weight:700;color:var(--pri);text-decoration:underline;text-underline-offset:3px}
+.missao .lk{color:#fff;display:block;width:100%;text-align:center}
+
+/* corrente da semana */
+.elos{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:12px}
+.elo{text-align:center;font-size:11px;font-weight:700}
+.elo i{display:grid;place-items:center;height:34px;border-radius:10px;font-style:normal;font-size:14px;font-weight:800;margin-bottom:3px;background:var(--pan2)}
+.missao .elo i{background:rgba(255,255,255,.18)}
+.elo.meio i,.missao .elo.meio i{background:var(--y);color:#422006}
+.elo.ok i,.missao .elo.ok i{background:var(--ok);color:#052e16}
+.elo.hj i{outline:2px solid currentColor;outline-offset:1px}
+
+/* folhas de prova */
+.papeis{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:12px;margin-top:14px}
+.papel{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 6px;border-radius:6px 16px 6px 6px;background:var(--pan2);border:2px solid var(--line);transition:transform .15s;animation:up .35s ease both}
+.papel:active{transform:scale(.96)}
+.papel small{font-size:11px;color:var(--mut);font-weight:700}
+.papel b{font-family:Sora;font-size:24px;line-height:1.1}
+.papel span{font-size:12px;font-weight:700}
+.papel.atual{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 14%,var(--pan))}
+.papel.feito{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--pan))}
+.papel>i{position:absolute;right:-7px;top:-9px;width:28px;height:28px;display:grid;place-items:center;border-radius:50%;background:var(--ok);color:#052e16;font-style:normal;font-weight:900;animation:pop .4s ease}
+
+/* regras, causas e metas */
+.regras summary,.ponto summary{cursor:pointer;font-weight:800;list-style-position:outside;margin-left:18px}
+.regras .tip{margin-top:10px}
+.causas{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.causas .pill{text-align:left}
+.metas{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.metas button{padding:10px 4px;border-radius:14px;background:var(--pan2);border:2px solid transparent;font-size:11px;font-weight:600}
+.metas button b{display:block;font-family:Sora;font-size:22px}
+.metas button.on{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 14%,var(--pan))}
+
+/* correção */
+.correcao .grid{gap:8px;margin-top:8px}
+.grid.duas{grid-template-columns:1fr 1fr}
+.grid.tres{grid-template-columns:repeat(3,1fr)}
+.correcao .btn{padding:13px 8px;font-size:14px}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.ponto{padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--pri) 9%,var(--pan));margin-bottom:14px}
+.ponto p{margin-top:8px;padding-left:10px;border-left:3px solid var(--pri);font-size:15px}
+.ponto .row{gap:18px}
+.carimbo{display:inline-block;padding:6px 16px;border:3px solid #fff;border-radius:10px;font-family:Sora;font-weight:800;font-size:22px;transform:rotate(-6deg);animation:carimba .45s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes carimba{from{opacity:0;transform:rotate(-20deg) scale(2.6)}}
+
+/* provas reais */
+.real{padding:14px;border-radius:14px;background:var(--pan2);margin-top:12px;border-left:4px solid var(--line)}
+.real.feito{border-left-color:var(--ok)}
+.real .row{margin-top:10px;gap:8px;flex-wrap:wrap}
+.real .btn{padding:9px 12px;font-size:13px;text-decoration:none}
+input[type=number]{width:100%;margin-top:4px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--pan2);color:var(--ink);font:inherit;font-size:18px}
+input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:var(--ac)}
+
+/* 6 abas na barra: letra menor em tela estreita */
+@media(max-width:430px){.nav{gap:1px;padding-left:4px;padding-right:4px}.nav button{font-size:10.5px}}
